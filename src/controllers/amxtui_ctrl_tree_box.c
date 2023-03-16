@@ -71,6 +71,7 @@ struct _amxtui_tree_node {
     uint32_t index;
     amxc_string_t txt;
     bool collapsed;
+    amxc_var_t data;
     amxc_array_t nodes;
 };
 
@@ -414,7 +415,8 @@ CONSTRUCTOR_LVL(102) static void amxtui_ctrl_types_init(void) {
 
 amxtui_tree_node_t* amxtui_ctrl_tree_box_add_node(amxtui_ctrl_t* ctrl,
                                                   amxtui_tree_node_t* parent,
-                                                  const char* txt) {
+                                                  const char* txt,
+                                                  amxc_var_t* data) {
     amxtui_ctrl_tree_box_t* tbctrl = NULL;
     amxtui_tree_node_t* node = NULL;
     when_null(ctrl, exit);
@@ -426,6 +428,8 @@ amxtui_tree_node_t* amxtui_ctrl_tree_box_add_node(amxtui_ctrl_t* ctrl,
     node->collapsed = true;
     amxc_string_init(&node->txt, 0);
     amxc_string_set(&node->txt, txt);
+    amxc_var_init(&node->data);
+    amxc_var_copy(&node->data, data);
 
     if(parent == NULL) {
         parent = &tbctrl->top;
@@ -436,4 +440,23 @@ amxtui_tree_node_t* amxtui_ctrl_tree_box_add_node(amxtui_ctrl_t* ctrl,
 
 exit:
     return node;
+}
+
+int amxtui_ctrl_tree_box_clear_nodes(amxtui_ctrl_t* ctrl,
+                                     amxtui_tree_node_t* parent) {
+    int rv = -1;
+    amxtui_ctrl_tree_box_t* tbctrl = NULL;
+    when_null(ctrl, exit);
+
+    tbctrl = amxc_container_of(ctrl, amxtui_ctrl_tree_box_t, ctrl);
+
+    if(parent == NULL) {
+        parent = &tbctrl->top;
+    }
+
+    amxc_array_clean(&parent->nodes, amxtui_tree_clean_node);
+    rv = 0;
+
+exit:
+    return rv;
 }

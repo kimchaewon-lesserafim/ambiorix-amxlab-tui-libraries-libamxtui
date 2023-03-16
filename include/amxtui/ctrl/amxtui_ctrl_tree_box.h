@@ -72,7 +72,11 @@ typedef struct _amxtui_tree_node amxtui_tree_node_t;
 
 amxtui_tree_node_t* amxtui_ctrl_tree_box_add_node(amxtui_ctrl_t* ctrl,
                                                   amxtui_tree_node_t* parent,
-                                                  const char* txt);
+                                                  const char* txt,
+                                                  amxc_var_t* data);
+
+int amxtui_ctrl_tree_box_clear_nodes(amxtui_ctrl_t* ctrl,
+                                     amxtui_tree_node_t* parent);
 #ifdef __cplusplus
 }
 #endif
