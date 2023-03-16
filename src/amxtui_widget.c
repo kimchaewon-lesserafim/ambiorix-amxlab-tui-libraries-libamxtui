@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (c) 2020 SoftAtHome
+** Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -71,46 +71,46 @@ typedef enum _direction {
 } direction_t;
 
 static void amxtui_widget_slot_redraw(UNUSED const char* const sig_name,
-                                    UNUSED const amxc_var_t* const data,
-                                    void* const priv) {
-    amxtui_widget_t* widget = (amxtui_widget_t*)priv;
+                                      UNUSED const amxc_var_t* const data,
+                                      void* const priv) {
+    amxtui_widget_t* widget = (amxtui_widget_t*) priv;
 
     amxtui_widget_redraw(widget);
 }
 
 static int amxtui_widget_calculate(UNUSED const amxtui_widget_t* widget,
-                                 int full,
-                                 int set,
-                                 amxtui_size_pos_type_t type,
-                                 direction_t direction) {
+                                   int full,
+                                   int set,
+                                   amxtui_size_pos_type_t type,
+                                   direction_t direction) {
     int calculated = 0;
 
     switch(type) {
-        case amxtui_absolute:
-            if (set < 0) {
-                calculated = full + set;
+    case amxtui_absolute:
+        if(set < 0) {
+            calculated = full + set;
+        } else {
+            calculated = set;
+        }
+        break;
+    case amxtui_percentage:
+        calculated = ((double) full / 100) * set;
+        break;
+    case amxtui_alligned:
+        if((set == amxtui_allign_top) ||
+           (set == amxtui_allign_left)) {
+            calculated = 0;
+        } else if(set == amxtui_allign_bottom) {
+            calculated = full - (amxtui_widget_height(widget) + 2);
+        } else if(set == amxtui_allign_right) {
+            calculated = full - (amxtui_widget_width(widget) + 2);
+        } else if(set == amxtui_allign_center) {
+            if(direction == direction_horizontal) {
+                calculated = (full - (amxtui_widget_width(widget) + 2)) >> 1;
             } else {
-                calculated = set;
+                calculated = (full - (amxtui_widget_height(widget) + 2)) >> 1;
             }
-        break;
-        case amxtui_percentage:
-            calculated = ((double)full / 100) * set;
-        break;
-        case amxtui_alligned:
-            if (set == amxtui_allign_top ||
-                set == amxtui_allign_left) {
-                calculated = 0;
-            } else if (set == amxtui_allign_bottom) {
-                calculated = full - (amxtui_widget_height(widget) + 2);
-            } else if (set == amxtui_allign_right) {
-                calculated = full - (amxtui_widget_width(widget) + 2);
-            } else if (set == amxtui_allign_center) {
-                if (direction == direction_horizontal) {
-                    calculated = (full - (amxtui_widget_width(widget) + 2)) >> 1;
-                } else {
-                    calculated = (full - (amxtui_widget_height(widget) + 2)) >> 1;
-                }
-            }
+        }
         break;
     }
 
@@ -122,12 +122,12 @@ static int amxtui_widget_draw_buttons(const amxtui_widget_t* widget, int lines, 
     int index = 0;
     amxc_llist_it_t* current = amxc_llist_get_first(&widget->buttons);
 
-    if (widget->active_button >= 0) {
+    if(widget->active_button >= 0) {
         int needed_width = 2;
         amxc_llist_for_each(it, &widget->buttons) {
             amxc_string_t* str = amxc_container_of(it, amxc_string_t, it);
-            needed_width += amxc_string_text_length(str)  + 2;
-            if (index == widget->active_button) {
+            needed_width += amxc_string_text_length(str) + 2;
+            if(index == widget->active_button) {
                 needed_width -= 2;
                 break;
             }
@@ -145,14 +145,14 @@ static int amxtui_widget_draw_buttons(const amxtui_widget_t* widget, int lines, 
 
     while(current != NULL) {
         amxc_string_t* str = amxc_container_of(current, amxc_string_t, it);
-        if (x +(int) amxc_string_text_length(str) > cols -1) {
+        if(x + (int) amxc_string_text_length(str) > cols - 1) {
             break;
         }
-        if (index == widget->active_button) {
+        if(index == widget->active_button) {
             wattron(widget->window, A_STANDOUT);
         }
-        mvwprintw(widget->window, lines - 1, x, amxc_string_get(str, 0));
-        if (index == widget->active_button) {
+        mvwprintw(widget->window, lines - 1, x, "%s", amxc_string_get(str, 0));
+        if(index == widget->active_button) {
             wattroff(widget->window, A_STANDOUT);
         }
         x += amxc_string_text_length(str) + 2;
@@ -166,32 +166,32 @@ static int amxtui_widget_draw_buttons(const amxtui_widget_t* widget, int lines, 
 bool amxtui_widget_handle_ctrl_key(amxtui_widget_t* widget, uint32_t ctrl_key) {
     bool handled = false;
     switch(ctrl_key) {
-        case amxt_key_tab:
-            if (!amxc_llist_is_empty(&widget->buttons)) {
-                widget->active_button++;
-                if (widget->active_button >= (int)amxc_llist_size(&widget->buttons)) {
-                    widget->active_button = -1;
-                }
-                handled = true;
-                amxtui_widget_redraw(widget);
-            }
-        break;
-        case amxt_key_newline:
-            if (widget->active_button >= 0) {
-                amxc_llist_it_t* it = amxc_llist_get_at(&widget->buttons, widget->active_button);
-                amxc_string_t* str = amxc_container_of(it, amxc_string_t, it);
-                amxtui_ctrl_emit_text(widget->ctrl, CTRL_SIG_BUTTON, amxc_string_get(str, 0));
+    case amxt_key_tab:
+        if(!amxc_llist_is_empty(&widget->buttons)) {
+            widget->active_button++;
+            if(widget->active_button >= (int) amxc_llist_size(&widget->buttons)) {
                 widget->active_button = -1;
-                handled = true;
-                amxtui_widget_redraw(widget);
             }
+            handled = true;
+            amxtui_widget_redraw(widget);
+        }
         break;
-        default:
+    case amxt_key_newline:
+        if(widget->active_button >= 0) {
+            amxc_llist_it_t* it = amxc_llist_get_at(&widget->buttons, widget->active_button);
+            amxc_string_t* str = amxc_container_of(it, amxc_string_t, it);
+            amxtui_ctrl_emit_text(widget->ctrl, CTRL_SIG_BUTTON, amxc_string_get(str, 0));
+            widget->active_button = -1;
+            handled = true;
+            amxtui_widget_redraw(widget);
+        }
+        break;
+    default:
         break;
     }
     when_true(handled, exit);
 
-    if (widget->ctrl != NULL && widget->ctrl->handle_ctrl_key != NULL) {
+    if((widget->ctrl != NULL) && (widget->ctrl->handle_ctrl_key != NULL)) {
         handled = widget->ctrl->handle_ctrl_key(widget, widget->ctrl, ctrl_key);
     }
 
@@ -202,24 +202,24 @@ exit:
 bool amxtui_widget_handle_key(amxtui_widget_t* widget, char key) {
     bool handled = false;
 
-    if (widget->ctrl != NULL && widget->ctrl->handle_key != NULL) {
+    if((widget->ctrl != NULL) && (widget->ctrl->handle_key != NULL)) {
         handled = widget->ctrl->handle_key(widget, widget->ctrl, key);
     }
 
     return handled;
 }
 
-int amxtui_widget_new(amxtui_widget_t** widget, 
-                    const char* ctrl_type,
-                    int32_t width,
-                    amxtui_size_pos_type_t width_type,
-                    int32_t height,
-                    amxtui_size_pos_type_t height_type) {
+int amxtui_widget_new(amxtui_widget_t** widget,
+                      const char* ctrl_type,
+                      int32_t width,
+                      amxtui_size_pos_type_t width_type,
+                      int32_t height,
+                      amxtui_size_pos_type_t height_type) {
     int rv = 0;
     when_null(widget, exit);
-    *widget = (amxtui_widget_t*)calloc(1, sizeof(amxtui_widget_t));
+    *widget = (amxtui_widget_t*) calloc(1, sizeof(amxtui_widget_t));
     rv = amxtui_widget_init(*widget, ctrl_type, width, width_type, height, height_type);
-    if (rv != 0) {
+    if(rv != 0) {
         free(*widget);
         *widget = 0;
     }
@@ -241,11 +241,11 @@ exit:
 }
 
 int amxtui_widget_init(amxtui_widget_t* widget,
-                     const char* ctrl_type,
-                     int32_t width,
-                     amxtui_size_pos_type_t width_type,
-                     int32_t height,
-                     amxtui_size_pos_type_t height_type) {
+                       const char* ctrl_type,
+                       int32_t width,
+                       amxtui_size_pos_type_t width_type,
+                       int32_t height,
+                       amxtui_size_pos_type_t height_type) {
     int nlines = 0;
     int ncols = 0;
     int rv = -1;
@@ -285,11 +285,11 @@ int amxtui_widget_init(amxtui_widget_t* widget,
 
     widget->window = newwin(nlines, ncols, widget->y, widget->x);
 
-    if (ctrl_type != NULL && *ctrl_type != 0) {
+    if((ctrl_type != NULL) && (*ctrl_type != 0)) {
         amxtui_ctrl_new(&widget->ctrl, ctrl_type);
         when_null(widget->ctrl, exit);
         amxp_slot_connect(&widget->ctrl->sigmngr, CTRL_SIG_REDRAW, NULL, amxtui_widget_slot_redraw, widget);
-        if (widget->ctrl != NULL && widget->ctrl->get_data != NULL) {
+        if((widget->ctrl != NULL) && (widget->ctrl->get_data != NULL)) {
             widget->ctrl_data = widget->ctrl->get_data(widget, widget->ctrl);
         }
     }
@@ -329,7 +329,7 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
     when_false(widget->attrs.is_visible, exit);
 
     // recalculate width, height, x, and y
-    nlines = amxtui_widget_calculate(widget, 
+    nlines = amxtui_widget_calculate(widget,
                                      amxtui_screen_height(),
                                      widget->height,
                                      widget->height_type,
@@ -345,50 +345,50 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
                                    widget->y_type,
                                    direction_vertical);
     col = amxtui_widget_calculate(widget,
-                                  amxtui_screen_width(), 
-                                  widget->x, 
+                                  amxtui_screen_width(),
+                                  widget->x,
                                   widget->x_type,
                                   direction_horizontal);
 
     wresize(widget->window, nlines, ncols);
     mvwin(widget->window, line, col);
 
-    if (widget->attrs.has_focus) {
-        wattron(widget->window,COLOR_PAIR(1));
+    if(widget->attrs.has_focus) {
+        wattron(widget->window, COLOR_PAIR(1));
     } else {
-        wattron(widget->window,COLOR_PAIR(2));
+        wattron(widget->window, COLOR_PAIR(2));
     }
 
     box(widget->window, 0, 0);
-    if (widget->title != NULL) {
-        mvwprintw(widget->window, 0, 2, widget->title);
+    if(widget->title != NULL) {
+        mvwprintw(widget->window, 0, 2, "%s", widget->title);
     }
 
-    if (widget->attrs.has_focus) {
+    if(widget->attrs.has_focus) {
         amxtui_widget_draw_buttons(widget, nlines, ncols);
     }
 
-    if (widget->attrs.has_focus) {
-        wattroff(widget->window,COLOR_PAIR(1));
+    if(widget->attrs.has_focus) {
+        wattroff(widget->window, COLOR_PAIR(1));
     } else {
-        wattroff(widget->window,COLOR_PAIR(2));
+        wattroff(widget->window, COLOR_PAIR(2));
     }
 
-    if (widget->ctrl != NULL && widget->ctrl->show_content != NULL) {
+    if((widget->ctrl != NULL) && (widget->ctrl->show_content != NULL)) {
         widget->ctrl->show_content(widget, widget->ctrl);
     }
 
-   wrefresh(widget->window);
+    wrefresh(widget->window);
 
 exit:
     return 0;
 }
 
-int amxtui_widget_set_pos(amxtui_widget_t* widget, 
-                        int32_t x,
-                        amxtui_size_pos_type_t x_type,
-                        int32_t y,
-                        amxtui_size_pos_type_t y_type) {
+int amxtui_widget_set_pos(amxtui_widget_t* widget,
+                          int32_t x,
+                          amxtui_size_pos_type_t x_type,
+                          int32_t y,
+                          amxtui_size_pos_type_t y_type) {
     int line = 0;
     int col = 0;
 
@@ -428,17 +428,17 @@ exit:
 int amxtui_widget_set_ctrl(amxtui_widget_t* widget, amxtui_ctrl_t* ctrl) {
     when_null(widget, exit);
 
-    if (widget->ctrl != NULL) {
+    if(widget->ctrl != NULL) {
         amxp_slot_disconnect_with_priv(&widget->ctrl->sigmngr, NULL, widget);
         amxc_var_delete(&widget->ctrl_data);
         amxtui_ctrl_delete(&widget->ctrl);
     }
 
     widget->ctrl = ctrl;
-    if (widget->ctrl) {
+    if(widget->ctrl) {
         amxtui_ctrl_take_reference(widget->ctrl);
         amxp_slot_connect(&widget->ctrl->sigmngr, CTRL_SIG_REDRAW, NULL, amxtui_widget_slot_redraw, widget);
-        if (widget->ctrl->get_data != NULL) {
+        if(widget->ctrl->get_data != NULL) {
             widget->ctrl_data = widget->ctrl->get_data(widget, widget->ctrl);
         }
     }
@@ -466,7 +466,7 @@ int amxtui_widget_add_button(amxtui_widget_t* widget, const char* button_txt) {
     button_id = 0;
     amxc_llist_for_each(it, &widget->buttons) {
         amxc_string_t* str = amxc_container_of(it, amxc_string_t, it);
-        if (strcmp(amxc_string_get(str, 0), button_txt) == 0) {
+        if(strcmp(amxc_string_get(str, 0), button_txt) == 0) {
             goto exit;
         }
         button_id++;
@@ -477,16 +477,15 @@ exit:
     return button_id;
 }
 
-int amxtui_widget_print(const amxtui_widget_t* widget, 
-                      int line, 
-                      amxtui_alligment_t allign, 
-                      amxtui_print_type_t type,
-                      const amxc_string_t* txt,
-                      size_t str_offset) {
+int amxtui_widget_print_at(const amxtui_widget_t* widget,
+                           int line,
+                           int col,
+                           amxtui_print_type_t type,
+                           const amxc_string_t* txt,
+                           size_t str_offset) {
     int rv = -1;
     int nlines = 0;
     int ncols = 0;
-    int col = 1;
     char* print_txt = NULL;
     when_null(widget, exit);
 
@@ -496,37 +495,19 @@ int amxtui_widget_print(const amxtui_widget_t* widget,
     ncols = amxtui_widget_width(widget);
 
     when_true(line >= nlines, exit);
-    switch(allign) {
-        case amxtui_allign_left:
-            col = 1;
-        break;
-        case amxtui_allign_right:
-            col = ncols - amxc_string_text_length(txt);
-            if (col <= 0) {
-                col = 1;
-            }
-        break;
-        case amxtui_allign_center:
-            col = ncols - amxc_string_text_length(txt);
-            if (col <= 0) {
-                col = 1;
-            } else {
-                col >>= 1;
-            }
-        break;
-        default:
-            // invalid allignment
-            goto exit;
-        break;
-    }
-    print_txt = amxc_string_dup(txt, str_offset, ncols);
+    when_true(col >= ncols, exit);
 
-    if (type == amxtui_print_selected) {
+    // add 1 for the box
+    col++;
+
+    print_txt = amxc_string_dup(txt, str_offset, ncols - col);
+
+    if(type == amxtui_print_selected) {
         wattron(widget->window, A_STANDOUT);
     }
     // print the text, inner coordinates start at 1
     mvwprintw(widget->window, line + 1, col, "%s", print_txt);
-    if (type == amxtui_print_selected) {
+    if(type == amxtui_print_selected) {
         wattroff(widget->window, A_STANDOUT);
     }
 
@@ -537,10 +518,59 @@ exit:
     return rv;
 }
 
+int amxtui_widget_print(const amxtui_widget_t* widget,
+                        int line,
+                        amxtui_alligment_t allign,
+                        amxtui_print_type_t type,
+                        const amxc_string_t* txt,
+                        size_t str_offset) {
+    int rv = -1;
+    int nlines = 0;
+    int ncols = 0;
+    int col = 1;
+    when_null(widget, exit);
+
+    // get the inner height
+    nlines = amxtui_widget_height(widget);
+    // get the inner width
+    ncols = amxtui_widget_width(widget);
+
+    when_true(line >= nlines, exit);
+    switch(allign) {
+    case amxtui_allign_left:
+        col = 0;
+        break;
+    case amxtui_allign_right:
+        col = ncols - amxc_string_text_length(txt);
+        if(col <= 0) {
+            col = 0;
+        }
+        break;
+    case amxtui_allign_center:
+        col = ncols - amxc_string_text_length(txt);
+        if(col <= 0) {
+            col = 0;
+        } else {
+            col >>= 1;
+            col--;
+        }
+        break;
+    default:
+        // invalid allignment
+        goto exit;
+        break;
+    }
+
+    rv = amxtui_widget_print_at(widget, line, col, type, txt, str_offset);
+
+exit:
+    return rv;
+}
+
 int amxtui_widget_show_cursor(const amxtui_widget_t* widget, int x, int y) {
     when_null(widget, exit);
 
-    if (widget->attrs.has_focus) {
+    if(widget->attrs.has_focus) {
         curs_set(1);
         // add 1 to take box into account
         wmove(widget->window, y + 1, x + 1);
@@ -562,7 +592,7 @@ exit:
     return focus;
 }
 
-size_t amxtui_widget_width(const amxtui_widget_t *widget) {
+size_t amxtui_widget_width(const amxtui_widget_t* widget) {
     size_t size = 0;
 
     when_null(widget, exit);
@@ -577,7 +607,7 @@ exit:
     return size;
 }
 
-size_t amxtui_widget_height(const amxtui_widget_t *widget) {
+size_t amxtui_widget_height(const amxtui_widget_t* widget) {
     size_t size = 0;
 
     when_null(widget, exit);
@@ -589,14 +619,14 @@ size_t amxtui_widget_height(const amxtui_widget_t *widget) {
                                    direction_vertical) - 2;
 
 exit:
-    return size;    
+    return size;
 }
 
-int amxtui_widget_connect(const amxtui_widget_t* source_widget, 
-                        amxtui_widget_t* dest_widget, 
-                        const char* signal, 
-                        amxp_slot_fn_t fn) {
-    int rv  = -1;
+int amxtui_widget_connect(const amxtui_widget_t* source_widget,
+                          amxtui_widget_t* dest_widget,
+                          const char* signal,
+                          amxp_slot_fn_t fn) {
+    int rv = -1;
     when_null(source_widget, exit);
     when_null(dest_widget, exit);
     when_null(signal, exit);

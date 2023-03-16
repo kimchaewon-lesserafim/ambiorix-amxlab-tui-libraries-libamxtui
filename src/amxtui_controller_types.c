@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (c) 2020 SoftAtHome
+** Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -72,7 +72,7 @@ int amxtui_ctrl_type_register(amxtui_ctrl_type_t* ctrl_type, const char* name) {
 
     amxc_htable_insert(&amxtui_controller_types, name, &ctrl_type->hit);
     rv = 0;
-    
+
 exit:
     return rv;
 }

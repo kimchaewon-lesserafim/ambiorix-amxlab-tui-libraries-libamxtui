@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (c) 2020 SoftAtHome
+** Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -62,14 +62,14 @@
 #include "amxtui_priv.h"
 
 int amxtui_ctrl_new(amxtui_ctrl_t** ctrl, const char* type_name) {
-    int rv = - 1;
+    int rv = -1;
     amxtui_ctrl_type_t* type = NULL;
     when_null(ctrl, exit);
 
     type = amxtui_ctrl_type_get(type_name);
     when_null(type, exit);
 
-    if (type->ctor != NULL) {
+    if(type->ctor != NULL) {
         type->ctor(ctrl);
     }
     when_null(*ctrl, exit);
@@ -84,13 +84,13 @@ exit:
 }
 
 int amxtui_ctrl_delete(amxtui_ctrl_t** ctrl) {
-    int rv = - 1;
+    int rv = -1;
     when_null(ctrl, exit);
     when_null((*ctrl), exit);
 
     (*ctrl)->ref--;
-    if ((*ctrl)->ref == 0) {
-        if ((*ctrl)->ctrl_type != NULL && (*ctrl)->ctrl_type->dtor != NULL) {
+    if((*ctrl)->ref == 0) {
+        if(((*ctrl)->ctrl_type != NULL) && ((*ctrl)->ctrl_type->dtor != NULL)) {
             (*ctrl)->ctrl_type->dtor(ctrl);
         }
     }
@@ -135,7 +135,7 @@ int amxtui_ctrl_take_reference(amxtui_ctrl_t* ctrl) {
     when_null(ctrl, exit);
 
     ctrl->ref++;
-    
+
 exit:
     return 0;
 }

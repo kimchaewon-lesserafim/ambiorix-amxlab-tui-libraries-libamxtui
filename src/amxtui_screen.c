@@ -1,6 +1,6 @@
 /****************************************************************************
 **
-** Copyright (c) 2020 SoftAtHome
+** Copyright (c) 2023 SoftAtHome
 **
 ** Redistribution and use in source and binary forms, with or
 ** without modification, are permitted provided that the following
@@ -79,9 +79,9 @@ typedef struct _amxtui_screen {
 static amxtui_screen_t screen;
 
 static void amxtui_screen_resize(UNUSED const char* const sig_name,
-                               UNUSED const amxc_var_t* const data,
-                               UNUSED void* const priv) {
-	ioctl(STDIN_FILENO, TIOCGWINSZ, &screen.ws);
+                                 UNUSED const amxc_var_t* const data,
+                                 UNUSED void* const priv) {
+    ioctl(STDIN_FILENO, TIOCGWINSZ, &screen.ws);
 
     resize_term(screen.ws.ws_row, screen.ws.ws_col);
 
@@ -100,7 +100,7 @@ exit:
 }
 
 static void amxtui_screen_emit_key(amxt_ctrl_key_sequence_t* ctrl_key,
-                                 char key) {
+                                   char key) {
     amxc_var_t key_stroke;
     amxc_var_t* key_type = NULL;
     amxc_var_t* key_value = NULL;
@@ -110,7 +110,7 @@ static void amxtui_screen_emit_key(amxt_ctrl_key_sequence_t* ctrl_key,
     key_type = amxc_var_add_new_key(&key_stroke, "type");
     key_value = amxc_var_add_new_key(&key_stroke, "value");
 
-    if (ctrl_key != NULL) {
+    if(ctrl_key != NULL) {
         amxc_var_set(uint32_t, key_type, 1);
         amxc_var_set(uint32_t, key_value, ctrl_key->key);
     } else {
@@ -122,26 +122,26 @@ static void amxtui_screen_emit_key(amxt_ctrl_key_sequence_t* ctrl_key,
     amxc_var_clean(&key_stroke);
 }
 
-static bool amxtui_screen_handle_key(amxt_ctrl_key_sequence_t* ctrl_key, 
-                                   char key) {
+static bool amxtui_screen_handle_key(amxt_ctrl_key_sequence_t* ctrl_key,
+                                     char key) {
     bool handled = false;
 
     // first pass to screen controller if available
-    if (screen.ctrl != NULL) {
-        if (ctrl_key != NULL) {
-            if (screen.ctrl->handle_ctrl_key != NULL) {
+    if(screen.ctrl != NULL) {
+        if(ctrl_key != NULL) {
+            if(screen.ctrl->handle_ctrl_key != NULL) {
                 handled = screen.ctrl->handle_ctrl_key(NULL, screen.ctrl, ctrl_key->key);
             }
         } else {
-            if (screen.ctrl->handle_key != NULL) {
+            if(screen.ctrl->handle_key != NULL) {
                 handled = screen.ctrl->handle_key(NULL, screen.ctrl, key);
             }
         }
     }
     when_true(handled, exit);
 
-    if (screen.focused != NULL) {
-        if (ctrl_key != NULL) {
+    if(screen.focused != NULL) {
+        if(ctrl_key != NULL) {
             handled = amxtui_widget_handle_ctrl_key(screen.focused, ctrl_key->key);
         } else {
             handled = amxtui_widget_handle_key(screen.focused, key);
@@ -151,15 +151,15 @@ static bool amxtui_screen_handle_key(amxt_ctrl_key_sequence_t* ctrl_key,
 
     amxc_llist_for_each(it, &screen.windows) {
         amxtui_widget_t* widget = amxc_container_of(it, amxtui_widget_t, it);
-        if (widget == screen.focused) {
+        if(widget == screen.focused) {
             continue;
         }
-        if (ctrl_key != NULL) {
+        if(ctrl_key != NULL) {
             handled = amxtui_widget_handle_ctrl_key(widget, ctrl_key->key);
         } else {
             handled = amxtui_widget_handle_key(widget, key);
         }
-        if (handled) {
+        if(handled) {
             break;
         }
     }
@@ -175,7 +175,7 @@ exit:
 void amxtui_screen_disconnect_widget(amxtui_widget_t* widget) {
     amxc_llist_for_each(it, &screen.windows) {
         amxtui_widget_t* w = amxc_container_of(it, amxtui_widget_t, it);
-        if (w->ctrl != NULL) {
+        if(w->ctrl != NULL) {
             amxp_slot_disconnect_with_priv(&w->ctrl->sigmngr, NULL, widget);
         }
     }
@@ -203,7 +203,7 @@ int amxtui_screen_init(void) {
 
     noecho();
 
-	ioctl(STDIN_FILENO, TIOCGWINSZ, &screen.ws);
+    ioctl(STDIN_FILENO, TIOCGWINSZ, &screen.ws);
     resize_term(screen.ws.ws_row, screen.ws.ws_col);
 
     return 0;
@@ -212,8 +212,6 @@ int amxtui_screen_init(void) {
 int amxtui_screen_cleanup(void) {
     amxp_syssig_enable(SIGWINCH, false);
     endwin();
-
-    exit_curses(0);
     return 0;
 }
 
@@ -227,23 +225,23 @@ int amxtui_screen_read(void) {
     ssize_t bytes = 0;
     int flags = 0;
     int fd = fileno(stdin);
-    amxt_ctrl_key_sequence_t *ctrl_seq = NULL;
+    amxt_ctrl_key_sequence_t* ctrl_seq = NULL;
 
     flags = fcntl(fd, F_GETFL);
     fcntl(fd, F_SETFL, flags | O_NONBLOCK);
-    bytes = amxt_il_read(fd, buf, sizeof(buf));
+    bytes = amxt_read(fd, buf, sizeof(buf));
     fcntl(fd, F_SETFL, flags);
 
-    for (ssize_t buf_pos = 0; buf_pos < bytes; buf_pos++) {
+    for(ssize_t buf_pos = 0; buf_pos < bytes; buf_pos++) {
         ctrl_seq = amxt_is_ctrl_sequence(buf + buf_pos);
-        if (ctrl_seq != NULL) {
+        if(ctrl_seq != NULL) {
             amxtui_screen_handle_key(ctrl_seq, 0);
             buf_pos += ctrl_seq->seqlen;
         } else {
             amxtui_screen_handle_key(NULL, buf[buf_pos]);
         }
     }
-    
+
     return 0;
 }
 
@@ -260,12 +258,12 @@ int amxtui_screen_redraw(void) {
 
     amxc_llist_for_each(it, &screen.windows) {
         amxtui_widget_t* widget = amxc_container_of(it, amxtui_widget_t, it);
-        if (widget != screen.focused) {
+        if(widget != screen.focused) {
             amxtui_widget_redraw(widget);
         }
     }
 
-    if (screen.focused != NULL) {
+    if(screen.focused != NULL) {
         amxtui_widget_redraw(screen.focused);
     }
 
@@ -284,7 +282,7 @@ int amxtui_screen_remove_widget(amxtui_widget_t* widget) {
     when_null(widget, exit);
 
     amxc_llist_it_take(&widget->it);
-    if (widget == screen.focused) {
+    if(widget == screen.focused) {
         screen.focused = NULL;
     }
 
@@ -316,7 +314,7 @@ int amxtui_screen_set_focus(amxtui_widget_t* widget) {
     when_null(widget, exit);
     when_false(amxtui_screen_contains_widget(widget), exit);
 
-    if (screen.focused != NULL) {
+    if(screen.focused != NULL) {
         screen.focused->attrs.has_focus = false;
         amxtui_widget_redraw(screen.focused);
     }

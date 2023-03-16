@@ -24,36 +24,29 @@ all:
 
 clean:
 	$(MAKE) -C src clean
-#	$(MAKE) -C test clean
 
 install: all
 	$(INSTALL) -d -m 0755 $(DEST)/$(INCLUDEDIR)/amxtui
-	$(INSTALL) -d -m 0755 $(DEST)/$(INCLUDEDIR)/amxtui/ctrl
 	$(INSTALL) -D -p -m 0644 include/amxtui/*.h $(DEST)$(INCLUDEDIR)/amxtui/
+	$(INSTALL) -d -m 0755 $(DEST)/$(INCLUDEDIR)/amxtui/ctrl
 	$(INSTALL) -D -p -m 0644 include/amxtui/ctrl/*.h $(DEST)$(INCLUDEDIR)/amxtui/ctrl/
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).a $(DEST)$(LIBDIR)/$(COMPONENT).a
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so.$(VERSION) $(DEST)$(LIBDIR)/$(COMPONENT).so.$(VERSION)
 	ln -sfr $(DEST)$(LIBDIR)/$(COMPONENT).so.$(VERSION) $(DEST)$(LIBDIR)/$(COMPONENT).so.$(VMAJOR)
 	ln -sfr $(DEST)$(LIBDIR)/$(COMPONENT).so.$(VERSION) $(DEST)$(LIBDIR)/$(COMPONENT).so
 
-#package: all
-#	$(INSTALL) -d -m 0755 $(PKGDIR)/$(INCLUDEDIR)/amxc
-#	$(INSTALL) -D -p -m 0644 include/amxtui/*.h $(PKGDIR)$(INCLUDEDIR)/amxc/
-#	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).a $(PKGDIR)$(LIBDIR)/$(COMPONENT).a
-#	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so.$(VERSION) $(PKGDIR)$(LIBDIR)/$(COMPONENT).so.$(VERSION)
-#	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
-#	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
-#	make -C packages
+package: all
+	$(INSTALL) -d -m 0755 $(PKGDIR)/$(INCLUDEDIR)/amxtui
+	$(INSTALL) -D -p -m 0644 include/amxtui/*.h $(PKGDIR)$(INCLUDEDIR)/amxtui/
+	$(INSTALL) -d -m 0755 $(PKGDIR)/$(INCLUDEDIR)/amxtui/ctrl
+	$(INSTALL) -D -p -m 0644 include/amxtui/ctrl/*.h $(PKGDIR)$(INCLUDEDIR)/amxtui/ctrl/
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).a $(PKGDIR)$(LIBDIR)/$(COMPONENT).a
+	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/$(COMPONENT).so.$(VERSION) $(PKGDIR)$(LIBDIR)/$(COMPONENT).so.$(VERSION)
+	cd $(PKGDIR) && $(TAR) -czvf ../$(COMPONENT)-$(VERSION).tar.gz .
+	cp $(PKGDIR)../$(COMPONENT)-$(VERSION).tar.gz .
+	make -C packages
 
 changelog:
 	$(call create_changelog)
 
-#doc:
-#	mkdir -p output/doc
-#	VERSION=$(VERSION) doxygen doc/libamxtui.doxy
-
-#test:
-#	$(MAKE) -C test run
-#	$(MAKE) -C test coverage
-
-.PHONY: all clean changelog install package doc test
+.PHONY: all clean changelog install package
