@@ -416,17 +416,16 @@ exit:
     return rv;
 }
 
-void amxtui_ctrl_lb_slot_set_filter(UNUSED const char* const sig_name,
-                                    const amxc_var_t* const data,
-                                    void* const priv) {
+void amxtui_lb_widget_slot_set_filter(UNUSED const char* const sig_name,
+                                      const amxc_var_t* const data,
+                                      void* const priv) {
     amxtui_widget_t* widget = (amxtui_widget_t*) priv;
-    amxtui_ctrl_t* ctrl = amxtui_widget_get_ctrl(widget);
     const char* filter = NULL;
     when_false(amxc_var_type_of(data) == AMXC_VAR_ID_CSTRING, exit);
 
     filter = GET_CHAR(data, NULL);
 
-    if(amxtui_ctrl_lb_widget_set_filter(ctrl, widget, filter) == 0) {
+    if(amxtui_lb_widget_set_filter(widget, filter) == 0) {
         amxtui_widget_redraw(widget);
     }
 
@@ -434,10 +433,10 @@ exit:
     return;
 }
 
-int amxtui_ctrl_lb_widget_set_filter(amxtui_ctrl_t* ctrl,
-                                     amxtui_widget_t* widget,
-                                     const char* filter) {
+int amxtui_lb_widget_set_filter(amxtui_widget_t* widget,
+                                const char* filter) {
     int rv = -1;
+    amxtui_ctrl_t* ctrl = NULL;
     amxtui_ctrl_list_box_t* lbctrl = NULL;
     uint32_t selected = 0;
 
@@ -447,8 +446,8 @@ int amxtui_ctrl_lb_widget_set_filter(amxtui_ctrl_t* ctrl,
     amxc_var_t* selected_line = GET_ARG(widget_data, WD_SELECTED_LINE);
     amxc_var_t* selected_item = GET_ARG(widget_data, WD_SELECTED_ITEM);
 
-    when_null(ctrl, exit);
     when_null(widget, exit);
+    ctrl = amxtui_widget_get_ctrl(widget);
     when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
@@ -467,17 +466,18 @@ exit:
     return rv;
 }
 
-int amxtui_ctrl_lb_widget_allign(amxtui_ctrl_t* ctrl,
-                                 amxtui_widget_t* widget,
-                                 amxtui_alligment_t allign) {
+int amxtui_lb_widget_allign(amxtui_widget_t* widget,
+                            amxtui_alligment_t allign) {
     int rv = -1;
+    amxtui_ctrl_t* ctrl = NULL;
 
     // fetch widget data
     amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
     amxc_var_t* allign_item = GET_ARG(widget_data, WD_ALLIGN_ITEM);
 
-    when_null(ctrl, exit);
     when_null(widget, exit);
+    ctrl = amxtui_widget_get_ctrl(widget);
+    when_null(ctrl, exit);
     when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
     when_false(allign == amxtui_allign_center ||
                allign == amxtui_allign_left ||
@@ -491,3 +491,4 @@ int amxtui_ctrl_lb_widget_allign(amxtui_ctrl_t* ctrl,
 exit:
     return rv;
 }
+

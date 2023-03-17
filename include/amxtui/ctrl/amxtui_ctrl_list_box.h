@@ -73,19 +73,17 @@ int amxtui_ctrl_lb_add(amxtui_ctrl_t* ctrl, const char* txt);
 
 int amxtui_ctrl_lb_clear(amxtui_ctrl_t* ctrl);
 
-// list box controller slots
-void amxtui_ctrl_lb_slot_set_filter(const char* const sig_name,
-                                    const amxc_var_t* const data,
-                                    void* const priv);
+// list box widget slots
+void amxtui_lb_widget_slot_set_filter(const char* const sig_name,
+                                      const amxc_var_t* const data,
+                                      void* const priv);
 
-// list box controller widget functions
-int amxtui_ctrl_lb_widget_set_filter(amxtui_ctrl_t* ctrl,
-                                     amxtui_widget_t* widget,
-                                     const char* filter);
+// list box widget functions
+int amxtui_lb_widget_set_filter(amxtui_widget_t* widget,
+                                const char* filter);
 
-int amxtui_ctrl_lb_widget_allign(amxtui_ctrl_t* ctrl,
-                                 amxtui_widget_t* widget,
-                                 amxtui_alligment_t allign);
+int amxtui_lb_widget_allign(amxtui_widget_t* widget,
+                            amxtui_alligment_t allign);
 
 #ifdef __cplusplus
 }

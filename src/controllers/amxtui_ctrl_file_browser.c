@@ -81,7 +81,7 @@ static int amxtui_ctrl_fb_fill_node(const char* name, void* priv) {
     const char* base_name = strrchr(name, '/') + 1;
     amxtui_tree_node_t* node = amxtui_ctrl_tb_add_node(&data->fbctrl->ctrl, data->node, base_name, NULL);
 
-    amxtui_tree_node_has_children(node, !amxp_dir_is_empty(name));
+    amxtui_tree_node_set_has_children(node, !amxp_dir_is_empty(name));
 
     return 0;
 }
@@ -90,7 +90,7 @@ static void amxtui_ctrl_fb_expand_node(UNUSED const char* const sig_name,
                                        const amxc_var_t* const data,
                                        void* const priv) {
     amxtui_ctrl_file_browser_t* fbctrl = (amxtui_ctrl_file_browser_t*) priv;
-    amxtui_tree_node_t* node = amxtui_ctrl_tb_item(&fbctrl->ctrl, data);
+    amxtui_tree_node_t* node = amxtui_ctrl_tb_get_node(&fbctrl->ctrl, data);
     amxc_string_t path;
     scan_data_t scan_data;
 
@@ -104,6 +104,7 @@ static void amxtui_ctrl_fb_expand_node(UNUSED const char* const sig_name,
     scan_data.fbctrl = fbctrl;
     scan_data.node = node;
     amxp_dir_scan(amxc_string_get(&path, 0), NULL, false, amxtui_ctrl_fb_fill_node, &scan_data);
+    amxtui_tree_node_sort(node);
 
     amxc_string_clean(&path);
     amxtui_ctrl_trigger_data(&fbctrl->ctrl, CTRL_SIG_REDRAW, NULL);
@@ -171,8 +172,69 @@ int amxtui_ctrl_fb_scan(amxtui_ctrl_t* ctrl, const char* dir) {
     scan_data.fbctrl = fbctrl;
     scan_data.node = NULL; // uses top node
     amxp_dir_scan(amxc_string_get(&fbctrl->dir, 0), NULL, false, amxtui_ctrl_fb_fill_node, &scan_data);
+    amxtui_tree_node_sort(amxtui_ctrl_tb_root(&fbctrl->ctrl));
 
     rv = 0;
 exit:
+    return rv;
+}
+
+void amxtui_fb_widget_slot_select(UNUSED const char* const sig_name,
+                                  const amxc_var_t* const data,
+                                  void* const priv) {
+    amxtui_widget_t* widget = (amxtui_widget_t*) priv;
+    const char* path = NULL;
+
+    when_false(amxc_var_type_of(data) == AMXC_VAR_ID_CSTRING, exit);
+
+    path = GET_CHAR(data, NULL);
+
+    if(amxtui_fb_widget_select(widget, path) == 0) {
+        amxtui_widget_redraw(widget);
+    }
+
+exit:
+    return;
+}
+
+int amxtui_fb_widget_select(amxtui_widget_t* widget,
+                            const char* path) {
+    int rv = -1;
+    amxtui_ctrl_t* ctrl = NULL;
+    amxtui_tree_node_t* selected = NULL;
+    amxc_llist_t parts;
+    amxc_string_t str_path;
+
+    amxc_string_init(&str_path, 0);
+    amxc_string_set(&str_path, path);
+    amxc_llist_init(&parts);
+
+    when_null(widget, exit);
+    ctrl = amxtui_widget_get_ctrl(widget);
+    when_null(ctrl, exit);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+
+    amxc_string_split_to_llist(&str_path, &parts, '/');
+    amxc_llist_for_each(it, &parts) {
+        amxc_string_t* part = amxc_string_from_llist_it(it);
+        if(amxc_string_text_length(part) == 0) {
+            amxc_string_delete(&part);
+        }
+    }
+    selected = amxtui_ctrl_tb_find_node(ctrl, &parts);
+    if(selected != NULL) {
+        if(path[amxc_string_text_length(&str_path) - 1] == '/') {
+            amxtui_ctrl_tb_expand_node(ctrl, selected);
+        }
+        amxtui_tb_widget_select_node(widget, selected);
+    }
+
+    rv = 0;
+
+exit:
+    amxc_string_clean(&str_path);
+    amxc_llist_clean(&parts, amxc_string_list_it_free);
     return rv;
 }

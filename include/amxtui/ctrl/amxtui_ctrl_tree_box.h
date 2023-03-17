@@ -73,6 +73,7 @@ extern "C"
 
 typedef struct _amxtui_tree_node amxtui_tree_node_t;
 
+// tree box controller functions
 amxtui_tree_node_t* amxtui_ctrl_tb_add_node(amxtui_ctrl_t* ctrl,
                                             amxtui_tree_node_t* parent,
                                             const char* txt,
@@ -83,14 +84,36 @@ int amxtui_ctrl_tb_clear_nodes(amxtui_ctrl_t* ctrl,
 
 amxtui_tree_node_t* amxtui_ctrl_tb_root(amxtui_ctrl_t* ctrl);
 
-amxtui_tree_node_t* amxtui_ctrl_tb_item(amxtui_ctrl_t* ctrl, const amxc_var_t* item);
+amxtui_tree_node_t* amxtui_ctrl_tb_get_node(amxtui_ctrl_t* ctrl,
+                                            const amxc_var_t* item);
+
+amxtui_tree_node_t* amxtui_ctrl_tb_find_node(amxtui_ctrl_t* ctrl,
+                                             amxc_llist_t* parts);
+
+int amxtui_ctrl_tb_collapse_node(amxtui_ctrl_t* ctrl,
+                                 amxtui_tree_node_t* node);
+
+int amxtui_ctrl_tb_expand_node(amxtui_ctrl_t* ctrl,
+                               amxtui_tree_node_t* node);
+
+// tree box widget functions
+int amxtui_tb_widget_select_node(amxtui_widget_t* widget,
+                                 amxtui_tree_node_t* node);
 
 // tree node functions
 void amxtui_tree_node_clear(amxtui_tree_node_t* node);
 
-void amxtui_tree_node_has_children(amxtui_tree_node_t* node, bool has_children);
+void amxtui_tree_node_set_has_children(amxtui_tree_node_t* node,
+                                       bool has_children);
 
-void amxtui_tree_node_path(amxtui_tree_node_t* node, amxc_string_t* path, const char* sep);
+void amxtui_tree_node_path(amxtui_tree_node_t* node,
+                           amxc_string_t* path,
+                           const char* sep);
+
+void amxtui_tree_node_sort(amxtui_tree_node_t* node);
+
+amxtui_tree_node_t* amxtui_tree_node_find(amxtui_tree_node_t* node,
+                                          amxc_llist_t* parts);
 
 #ifdef __cplusplus
 }

@@ -68,7 +68,17 @@ extern "C"
 
 #include <amxtui/amxtui_types.h>
 
+// file browser controller data functions
 int amxtui_ctrl_fb_scan(amxtui_ctrl_t* ctrl, const char* dir);
+
+// file browser controller slots
+void amxtui_fb_widget_slot_select(const char* const sig_name,
+                                  const amxc_var_t* const data,
+                                  void* const priv);
+
+// file browser controller widget functions
+int amxtui_fb_widget_select(amxtui_widget_t* widget,
+                            const char* path);
 
 #ifdef __cplusplus
 }
