@@ -131,6 +131,24 @@ exit:
     return 0;
 }
 
+int amxtui_ctrl_inherits(amxtui_ctrl_t* ctrl, const char* type_name) {
+    when_null(ctrl, exit);
+
+    amxtui_ctrl_new(&ctrl->base, type_name);
+
+    amxp_sigmngr_init(&ctrl->sigmngr);
+    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_REDRAW); // when redraw of widget(s) is needed
+    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_BUTTON); // when button is pressed in widget
+
+    ctrl->show_content = ctrl->base->show_content;
+    ctrl->handle_ctrl_key = ctrl->base->handle_ctrl_key;
+    ctrl->handle_key = ctrl->base->handle_key;
+    ctrl->get_data = ctrl->base->get_data;
+
+exit:
+    return 0;
+}
+
 int amxtui_ctrl_take_reference(amxtui_ctrl_t* ctrl) {
     when_null(ctrl, exit);
 
@@ -157,10 +175,27 @@ bool amxtui_ctrl_is_type(amxtui_ctrl_t* ctrl, const char* type_name) {
     when_null(name, exit);
     when_null(type_name, exit);
 
+    if(ctrl->base) {
+        is_type = amxtui_ctrl_is_type(ctrl->base, type_name);
+        when_true(is_type, exit);
+    }
     is_type = (strcmp(type_name, name) == 0);
 
 exit:
     return is_type;
+}
+
+amxtui_ctrl_t* amxtui_ctrl_get_type(amxtui_ctrl_t* ctrl, const char* type_name) {
+    amxtui_ctrl_t* type_ctrl = ctrl;
+    const char* name = amxtui_ctrl_type_name(ctrl);
+    when_null(name, exit);
+    when_null(type_name, exit);
+
+    when_true(strcmp(type_name, name) == 0, exit);
+    type_ctrl = amxtui_ctrl_get_type(ctrl->base, type_name);
+
+exit:
+    return type_ctrl;
 }
 
 int amxtui_ctrl_add_signal(amxtui_ctrl_t* ctrl, const char* signal) {

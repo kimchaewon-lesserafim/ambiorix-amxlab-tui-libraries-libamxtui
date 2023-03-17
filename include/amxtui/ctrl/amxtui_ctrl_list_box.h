@@ -58,8 +58,8 @@
 **
 ****************************************************************************/
 
-#if !defined(__AMXTUI_WIDGET_LIST_BOX_H__)
-#define __AMXTUI_WIDGET_LIST_BOX_H__
+#if !defined(__AMXTUI_CTRL_LIST_BOX_H__)
+#define __AMXTUI_CTRL_LIST_BOX_H__
 
 #ifdef __cplusplus
 extern "C"
@@ -68,11 +68,27 @@ extern "C"
 
 #include <amxtui/amxtui_types.h>
 
-// input box controller functions
-int amxtui_ctrl_list_box_add(amxtui_ctrl_t* ctrl, const char* txt);
+// list box controller data functions
+int amxtui_ctrl_lb_add(amxtui_ctrl_t* ctrl, const char* txt);
+
+int amxtui_ctrl_lb_clear(amxtui_ctrl_t* ctrl);
+
+// list box controller slots
+void amxtui_ctrl_lb_slot_set_filter(const char* const sig_name,
+                                    const amxc_var_t* const data,
+                                    void* const priv);
+
+// list box controller widget functions
+int amxtui_ctrl_lb_widget_set_filter(amxtui_ctrl_t* ctrl,
+                                     amxtui_widget_t* widget,
+                                     const char* filter);
+
+int amxtui_ctrl_lb_widget_allign(amxtui_ctrl_t* ctrl,
+                                 amxtui_widget_t* widget,
+                                 amxtui_alligment_t allign);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // _AMXG_WIDGET_LIST_BOX_H__
+#endif // _AMXG_CTRL_LIST_BOX_H__

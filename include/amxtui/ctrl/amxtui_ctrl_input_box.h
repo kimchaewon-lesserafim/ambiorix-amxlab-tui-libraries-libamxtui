@@ -58,8 +58,8 @@
 **
 ****************************************************************************/
 
-#if !defined(__AMXTUI_WIDGET_INPUT_BOX_H__)
-#define __AMXTUI_WIDGET_INPUT_BOX_H__
+#if !defined(__AMXTUI_CTRL_INPUT_BOX_H__)
+#define __AMXTUI_CTRL_INPUT_BOX_H__
 
 #ifdef __cplusplus
 extern "C"
@@ -91,4 +91,4 @@ void amxtui_ctrl_input_box_slot_set_text(const char* const sig_name,
 }
 #endif
 
-#endif // __AMXTUI_WIDGET_INPUT_BOX_H__
+#endif // __AMXTUI_CTRL_INPUT_BOX_H__

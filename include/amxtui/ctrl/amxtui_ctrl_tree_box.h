@@ -58,8 +58,8 @@
 **
 ****************************************************************************/
 
-#if !defined(__AMXTUI_WIDGET_TREE_BOX_H__)
-#define __AMXTUI_WIDGET_TREE_BOX_H__
+#if !defined(__AMXTUI_CTRL_TREE_BOX_H__)
+#define __AMXTUI_CTRL_TREE_BOX_H__
 
 #ifdef __cplusplus
 extern "C"
@@ -68,18 +68,33 @@ extern "C"
 
 #include <amxtui/amxtui_types.h>
 
+#define CTRL_SIG_TB_EXPAND   "expand"
+#define CTRL_SIG_TB_COLLAPSE "collapse"
+
 typedef struct _amxtui_tree_node amxtui_tree_node_t;
 
-amxtui_tree_node_t* amxtui_ctrl_tree_box_add_node(amxtui_ctrl_t* ctrl,
-                                                  amxtui_tree_node_t* parent,
-                                                  const char* txt,
-                                                  amxc_var_t* data);
+amxtui_tree_node_t* amxtui_ctrl_tb_add_node(amxtui_ctrl_t* ctrl,
+                                            amxtui_tree_node_t* parent,
+                                            const char* txt,
+                                            amxc_var_t* data);
 
-int amxtui_ctrl_tree_box_clear_nodes(amxtui_ctrl_t* ctrl,
-                                     amxtui_tree_node_t* parent);
+int amxtui_ctrl_tb_clear_nodes(amxtui_ctrl_t* ctrl,
+                               amxtui_tree_node_t* parent);
+
+amxtui_tree_node_t* amxtui_ctrl_tb_root(amxtui_ctrl_t* ctrl);
+
+amxtui_tree_node_t* amxtui_ctrl_tb_item(amxtui_ctrl_t* ctrl, const amxc_var_t* item);
+
+// tree node functions
+void amxtui_tree_node_clear(amxtui_tree_node_t* node);
+
+void amxtui_tree_node_has_children(amxtui_tree_node_t* node, bool has_children);
+
+void amxtui_tree_node_path(amxtui_tree_node_t* node, amxc_string_t* path, const char* sep);
+
 #ifdef __cplusplus
 }
 #endif
 
-#endif // _AMXG_WIDGET_TREE_BOX_H__
+#endif // _AMXG_CTRL_TREE_BOX_H__
 

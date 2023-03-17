@@ -94,7 +94,8 @@ typedef enum _amxtui_alligment {
 
 typedef enum _amxtui_print_type {
     amxtui_print_normal,
-    amxtui_print_selected
+    amxtui_print_selected,
+    amxtui_print_focused,
 } amxtui_print_type_t;
 
 typedef bool (* amxtui_ctrl_key_fn_t) (amxtui_widget_t* widget,
@@ -118,7 +119,8 @@ struct _amxtui_ctrl {
     amxtui_get_data_fn_t get_data;        // called to get widget specific controller data, can be NULL
     amxp_signal_mngr_t sigmngr;           // the controller signal manager
     amxtui_ctrl_type_t* ctrl_type;        // the controller type
-    uint32_t ref;
+    uint32_t ref;                         // number of references taken
+    amxtui_ctrl_t* base;                  // base controller
 };
 
 #ifdef __cplusplus

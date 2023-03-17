@@ -62,42 +62,192 @@
 #include <amxtui/ctrl/amxtui_ctrl_list_box.h>
 
 #define CTRL_NAME        "list-box"
+
 #define WD_TOP_ITEM      "top"
 #define WD_SELECTED_ITEM "selected"
+#define WD_SELECTED_LINE "line"
+#define WD_ALLIGN_ITEM   "allign"
+#define WD_FILTER        "filter"
 
 typedef struct _amxtui_ctrl_list_box {
     amxc_array_t items;
     amxtui_ctrl_t ctrl;
 } amxtui_ctrl_list_box_t;
 
-static void amxtui_ctrl_list_box_free_item(amxc_array_it_t* it) {
+static amxc_string_t* amxtui_ctrl_lb_get(amxtui_ctrl_list_box_t* ctrl,
+                                         uint32_t index) {
+    amxc_string_t* txt =
+        (amxc_string_t*) amxc_array_get_data_at(&ctrl->items, index);
+
+    return txt;
+}
+
+static uint32_t amxtui_ctrl_lb_last_index(amxtui_ctrl_list_box_t* ctrl) {
+    amxc_array_it_t* ait = amxc_array_get_last(&ctrl->items);
+    return amxc_array_it_index(ait);
+}
+
+static void amxtui_ctrl_lb_free_item(amxc_array_it_t* it) {
     amxc_string_t* txt = (amxc_string_t*) amxc_array_it_get_data(it);
     amxc_string_delete(&txt);
 }
 
-static void amxtui_ctrl_lb_show(const amxtui_widget_t* widget, amxtui_ctrl_t* ctrl) {
-    amxtui_ctrl_list_box_t* lbctrl = NULL;
-    amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
-    amxc_var_t* top_item = GET_ARG(widget_data, WD_TOP_ITEM);
-    amxc_var_t* selected_item = GET_ARG(widget_data, WD_SELECTED_ITEM);
-    uint32_t top = GET_UINT32(top_item, NULL);
-    uint32_t selected = GET_UINT32(selected_item, NULL);
-    uint32_t last_index = 0;
-    int line = 0;
+static bool amxtui_ctrl_lb_is_valid(amxtui_ctrl_list_box_t* ctrl,
+                                    uint32_t index,
+                                    const char* filter) {
+    amxc_string_t* txt = amxtui_ctrl_lb_get(ctrl, index);
+    size_t filter_len = filter == NULL? 0:strlen(filter);
+    return filter_len == 0 ||
+           strncmp(amxc_string_get(txt, 0), filter, filter_len) == 0;
+}
 
-    lbctrl = amxc_container_of(ctrl, amxtui_ctrl_list_box_t, ctrl);
-    if(!amxc_array_is_empty(&lbctrl->items)) {
-        last_index = amxc_array_it_index(amxc_array_get_last(&lbctrl->items)) + 1;
+static uint32_t amxtui_ctrl_lb_first(amxtui_ctrl_list_box_t* ctrl,
+                                     const char* filter) {
+    uint32_t last_index = amxtui_ctrl_lb_last_index(ctrl);
+    uint32_t current = 0;
+
+    while(current < last_index &&
+          !amxtui_ctrl_lb_is_valid(ctrl, current, filter)) {
+        current++;
     }
 
-    for(uint32_t index = top; index < last_index; index++) {
-        amxc_string_t* txt = (amxc_string_t*) amxc_array_get_data_at(&lbctrl->items, index);
-        amxtui_print_type_t type = index == selected? amxtui_print_selected:amxtui_print_normal;
-        if(amxtui_widget_print(widget, line, amxtui_allign_center, type, txt, 0) != 0) {
+    return current;
+}
+
+static uint32_t amxtui_ctrl_lb_last(amxtui_ctrl_list_box_t* ctrl,
+                                    const char* filter) {
+    uint32_t current = amxtui_ctrl_lb_last_index(ctrl);
+
+    while(current > 0 &&
+          !amxtui_ctrl_lb_is_valid(ctrl, current, filter)) {
+        current--;
+    }
+
+    return current;
+}
+
+static uint32_t amxtui_ctrl_lb_next(amxtui_ctrl_list_box_t* ctrl,
+                                    uint32_t index,
+                                    const char* filter) {
+    uint32_t last_index = amxtui_ctrl_lb_last_index(ctrl);
+    uint32_t current = index + 1;
+
+    if(current > last_index - 1) {
+        current = last_index - 1;
+    }
+    while(current < last_index &&
+          !amxtui_ctrl_lb_is_valid(ctrl, current, filter)) {
+        current++;
+    }
+
+    if(!amxtui_ctrl_lb_is_valid(ctrl, current, filter)) {
+        current = index;
+    }
+    return current;
+}
+
+static uint32_t amxtui_ctrl_lb_prev(amxtui_ctrl_list_box_t* ctrl,
+                                    uint32_t index,
+                                    const char* filter) {
+    uint32_t current = index == 0? 0:index - 1;
+
+    while(current > 0 &&
+          !amxtui_ctrl_lb_is_valid(ctrl, current, filter)) {
+        current--;
+    }
+
+    if(!amxtui_ctrl_lb_is_valid(ctrl, current, filter)) {
+        current = index;
+    }
+
+    return current;
+}
+
+static uint32_t amxtui_ctrl_lb_page_up(amxtui_ctrl_list_box_t* ctrl,
+                                       uint32_t index,
+                                       const char* filter,
+                                       int lines) {
+    uint32_t current = index;
+
+    index = amxtui_ctrl_lb_prev(ctrl, index, filter);
+    while(current != index && lines > 0) {
+        current = index;
+        index = amxtui_ctrl_lb_prev(ctrl, index, filter);
+        lines--;
+    }
+
+    return current;
+}
+
+static uint32_t amxtui_ctrl_lb_page_down(amxtui_ctrl_list_box_t* ctrl,
+                                         uint32_t index,
+                                         const char* filter,
+                                         int lines) {
+    uint32_t current = index;
+
+    index = amxtui_ctrl_lb_next(ctrl, index, filter);
+    while(current != index && lines > 0) {
+        current = index;
+        index = amxtui_ctrl_lb_next(ctrl, index, filter);
+        lines--;
+    }
+
+    return current;
+}
+
+static void amxtui_ctrl_lb_show(const amxtui_widget_t* widget,
+                                amxtui_ctrl_t* ctrl) {
+    amxtui_ctrl_list_box_t* lbctrl = NULL;
+    amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
+    amxc_var_t* selected_line = GET_ARG(widget_data, WD_SELECTED_LINE);
+    uint32_t selected = GET_UINT32(widget_data, WD_SELECTED_ITEM);
+    amxtui_alligment_t allign = (amxtui_alligment_t) GET_UINT32(widget_data, WD_ALLIGN_ITEM);
+    int line = GET_INT32(selected_line, NULL);
+    const char* filter = GET_CHAR(widget_data, WD_FILTER);
+    size_t height = amxtui_widget_height(widget) - 1;
+    uint32_t index = selected;
+    uint32_t current = 0;
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    lbctrl = amxc_container_of(ctrl, amxtui_ctrl_list_box_t, ctrl);
+    if(line >= (int) height) {
+        line = height;
+    }
+    while(line > 0) {
+        current = index;
+        index = amxtui_ctrl_lb_prev(lbctrl, index, filter);
+        if(index == current) {
+            break;
+        }
+        line--;
+    }
+    line = 0;
+
+    while(amxtui_ctrl_lb_is_valid(lbctrl, index, filter)) {
+        amxc_string_t* txt = amxtui_ctrl_lb_get(lbctrl, index);
+        amxtui_print_type_t type = amxtui_print_normal;
+        int rv = 0;
+        if(index == selected) {
+            amxc_var_set(int32_t, selected_line, line);
+            type = amxtui_print_selected;
+        }
+        rv = amxtui_widget_print(widget,
+                                 line,
+                                 allign,
+                                 type,
+                                 txt,
+                                 0);
+        if(rv != 0) {
             break;
         }
         line++;
+        current = index;
+        index = amxtui_ctrl_lb_next(lbctrl, current, filter);
+        if(index == current) {
+            break;
+        }
     }
+
 }
 
 static bool amxtui_ctrl_lb_handle_ctrl_key(amxtui_widget_t* widget,
@@ -106,17 +256,16 @@ static bool amxtui_ctrl_lb_handle_ctrl_key(amxtui_widget_t* widget,
     amxtui_ctrl_list_box_t* lbctrl = NULL;
     bool handled = true;
     amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
-    amxc_var_t* top_item = GET_ARG(widget_data, WD_TOP_ITEM);
     amxc_var_t* selected_item = GET_ARG(widget_data, WD_SELECTED_ITEM);
-    uint32_t top = GET_UINT32(top_item, NULL);
+    amxc_var_t* selected_line = GET_ARG(widget_data, WD_SELECTED_LINE);
     uint32_t selected = GET_UINT32(selected_item, NULL);
-    uint32_t last_index = 0;
+    int32_t line = GET_INT32(selected_line, NULL);
+    const char* filter = GET_CHAR(widget_data, WD_FILTER);
     size_t height = amxtui_widget_height(widget);
+    uint32_t current = 0;
 
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     lbctrl = amxc_container_of(ctrl, amxtui_ctrl_list_box_t, ctrl);
-    if(!amxc_array_is_empty(&lbctrl->items)) {
-        last_index = amxc_array_it_index(amxc_array_get_last(&lbctrl->items));
-    }
 
     switch(ctrl_key) {
     case amxt_key_newline:
@@ -126,64 +275,45 @@ static bool amxtui_ctrl_lb_handle_ctrl_key(amxtui_widget_t* widget,
          */
         break;
     case amxt_key_home:
-        selected = 0;
-        top = 0;
+        selected = amxtui_ctrl_lb_first(lbctrl, filter);
         break;
     case amxt_key_end:
-        selected = last_index;
-        if(selected - top > height - 1) {
-            top = (selected - height) + 1;
-        }
+        selected = amxtui_ctrl_lb_last(lbctrl, filter);
+        line = height - 1;
         break;
     case amxt_key_down:
-        if(selected < last_index) {
-            selected++;
-            if(selected - top > height - 1) {
-                top++;
-            }
+        current = selected;
+        selected = amxtui_ctrl_lb_next(lbctrl, current, filter);
+        if(selected != current) {
+            line++;
         }
         break;
     case amxt_key_up:
-        if(selected > 0) {
-            selected--;
-            if(selected < top) {
-                top--;
-            }
+        current = selected;
+        selected = amxtui_ctrl_lb_prev(lbctrl, current, filter);
+        if(selected != current) {
+            line--;
         }
         break;
-    case amxt_key_page_down: {
-        selected += height;
-        top += height;
-        if(selected > last_index) {
-            selected = last_index;
-            top = last_index - height + 1;
-        }
-        if(last_index - top < height) {
-            top = last_index - height + 1;
-        }
-    }
-    break;
-    case amxt_key_page_up: {
-        if(selected < height) {
-            selected = 0;
-            top = 0;
-        } else {
-            if(top < height) {
-                top = 0;
-            } else {
-                top -= height;
-            }
-            selected -= height;
-        }
-    }
-    break;
+    case amxt_key_page_down:
+        selected = amxtui_ctrl_lb_page_down(lbctrl,
+                                            selected,
+                                            filter,
+                                            height);
+        break;
+    case amxt_key_page_up:
+        selected = amxtui_ctrl_lb_page_up(lbctrl,
+                                          selected,
+                                          filter,
+                                          height);
+        break;
     default:
         handled = false;
         break;
     }
 
-    amxc_var_set(uint32_t, top_item, top);
     amxc_var_set(uint32_t, selected_item, selected);
+    amxc_var_set(int32_t, selected_line, line);
 
     if(handled) {
         amxtui_widget_redraw(widget);
@@ -198,8 +328,10 @@ static amxc_var_t* amxtui_ctrl_lb_get_data(UNUSED const amxtui_widget_t* widget,
 
     amxc_var_new(&widget_data);
     amxc_var_set_type(widget_data, AMXC_VAR_ID_HTABLE);
-    amxc_var_add_key(uint32_t, widget_data, WD_TOP_ITEM, 0);
     amxc_var_add_key(uint32_t, widget_data, WD_SELECTED_ITEM, 0);
+    amxc_var_add_key(int32_t, widget_data, WD_SELECTED_LINE, 0);
+    amxc_var_add_key(cstring_t, widget_data, WD_FILTER, "");
+    amxc_var_add_key(uint32_t, widget_data, WD_ALLIGN_ITEM, amxtui_allign_center);
 
     return widget_data;
 }
@@ -228,10 +360,12 @@ exit:
 static int amxtui_ctrl_delete_list_box(amxtui_ctrl_t** ctrl) {
     amxtui_ctrl_list_box_t* lbctrl = NULL;
     when_null(ctrl, exit);
+    when_null(*ctrl, exit);
+    when_false(strcmp(amxtui_ctrl_type_name(*ctrl), CTRL_NAME) == 0, exit);
 
     lbctrl = amxc_container_of((*ctrl), amxtui_ctrl_list_box_t, ctrl);
     amxtui_ctrl_clean(&lbctrl->ctrl);
-    amxc_array_clean(&lbctrl->items, amxtui_ctrl_list_box_free_item);
+    amxc_array_clean(&lbctrl->items, amxtui_ctrl_lb_free_item);
     free(lbctrl);
 
 exit:
@@ -248,17 +382,112 @@ CONSTRUCTOR_LVL(102) static void amxtui_ctrl_types_init(void) {
     amxtui_ctrl_type_register(&amxtui_ctrl_list_box, CTRL_NAME);
 }
 
-int amxtui_ctrl_list_box_add(amxtui_ctrl_t* ctrl, const char* txt) {
+int amxtui_ctrl_lb_add(amxtui_ctrl_t* ctrl, const char* txt) {
+    int rv = -1;
     amxtui_ctrl_list_box_t* lbctrl = NULL;
     amxc_string_t* str = NULL;
     when_null(ctrl, exit);
     when_null(txt, exit);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
 
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     lbctrl = amxc_container_of(ctrl, amxtui_ctrl_list_box_t, ctrl);
     amxc_string_new(&str, 0);
     amxc_string_set(str, txt);
 
     amxc_array_append_data(&lbctrl->items, str);
+    rv = 0;
 exit:
-    return 0;
+    return rv;
+}
+
+int amxtui_ctrl_lb_clear(amxtui_ctrl_t* ctrl) {
+    int rv = -1;
+    amxtui_ctrl_list_box_t* lbctrl = NULL;
+    when_null(ctrl, exit);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    lbctrl = amxc_container_of(ctrl, amxtui_ctrl_list_box_t, ctrl);
+    amxc_array_clean(&lbctrl->items, amxtui_ctrl_lb_free_item);
+    rv = 0;
+
+exit:
+    return rv;
+}
+
+void amxtui_ctrl_lb_slot_set_filter(UNUSED const char* const sig_name,
+                                    const amxc_var_t* const data,
+                                    void* const priv) {
+    amxtui_widget_t* widget = (amxtui_widget_t*) priv;
+    amxtui_ctrl_t* ctrl = amxtui_widget_get_ctrl(widget);
+    const char* filter = NULL;
+    when_false(amxc_var_type_of(data) == AMXC_VAR_ID_CSTRING, exit);
+
+    filter = GET_CHAR(data, NULL);
+
+    if(amxtui_ctrl_lb_widget_set_filter(ctrl, widget, filter) == 0) {
+        amxtui_widget_redraw(widget);
+    }
+
+exit:
+    return;
+}
+
+int amxtui_ctrl_lb_widget_set_filter(amxtui_ctrl_t* ctrl,
+                                     amxtui_widget_t* widget,
+                                     const char* filter) {
+    int rv = -1;
+    amxtui_ctrl_list_box_t* lbctrl = NULL;
+    uint32_t selected = 0;
+
+    // fetch widget data
+    amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
+    amxc_var_t* item_filter = GET_ARG(widget_data, WD_FILTER);
+    amxc_var_t* selected_line = GET_ARG(widget_data, WD_SELECTED_LINE);
+    amxc_var_t* selected_item = GET_ARG(widget_data, WD_SELECTED_ITEM);
+
+    when_null(ctrl, exit);
+    when_null(widget, exit);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    lbctrl = amxc_container_of(ctrl, amxtui_ctrl_list_box_t, ctrl);
+
+    selected = amxtui_ctrl_lb_first(lbctrl, filter);
+
+    // update widget data
+    amxc_var_set(cstring_t, item_filter, filter == NULL? "":filter);
+    amxc_var_set(uint32_t, selected_item, selected);
+    amxc_var_set(int32_t, selected_line, 0);
+
+    rv = 0;
+
+exit:
+    return rv;
+}
+
+int amxtui_ctrl_lb_widget_allign(amxtui_ctrl_t* ctrl,
+                                 amxtui_widget_t* widget,
+                                 amxtui_alligment_t allign) {
+    int rv = -1;
+
+    // fetch widget data
+    amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
+    amxc_var_t* allign_item = GET_ARG(widget_data, WD_ALLIGN_ITEM);
+
+    when_null(ctrl, exit);
+    when_null(widget, exit);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+    when_false(allign == amxtui_allign_center ||
+               allign == amxtui_allign_left ||
+               allign == amxtui_allign_right, exit);
+
+    // update widget data
+    amxc_var_set(uint32_t, allign_item, allign);
+
+    rv = 0;
+
+exit:
+    return rv;
 }

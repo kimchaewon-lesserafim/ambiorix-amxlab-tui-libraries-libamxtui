@@ -503,12 +503,24 @@ int amxtui_widget_print_at(const amxtui_widget_t* widget,
     print_txt = amxc_string_dup(txt, str_offset, ncols - col);
 
     if(type == amxtui_print_selected) {
+        if(widget->attrs.has_focus) {
+            wattron(widget->window, COLOR_PAIR(1));
+        }
         wattron(widget->window, A_STANDOUT);
+    }
+    if(type == amxtui_print_focused) {
+        wattron(widget->window, COLOR_PAIR(1));
     }
     // print the text, inner coordinates start at 1
     mvwprintw(widget->window, line + 1, col, "%s", print_txt);
     if(type == amxtui_print_selected) {
+        if(widget->attrs.has_focus) {
+            wattroff(widget->window, COLOR_PAIR(1));
+        }
         wattroff(widget->window, A_STANDOUT);
+    }
+    if(type == amxtui_print_focused) {
+        wattroff(widget->window, COLOR_PAIR(1));
     }
 
     rv = 0;

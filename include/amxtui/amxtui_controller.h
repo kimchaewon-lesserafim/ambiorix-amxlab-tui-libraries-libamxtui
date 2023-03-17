@@ -83,11 +83,15 @@ int amxtui_ctrl_init(amxtui_ctrl_t* ctrl,
 
 int amxtui_ctrl_clean(amxtui_ctrl_t* ctrl);
 
+int amxtui_ctrl_inherits(amxtui_ctrl_t* ctrl, const char* type_name);
+
 int amxtui_ctrl_take_reference(amxtui_ctrl_t* ctrl);
 
 const char* amxtui_ctrl_type_name(amxtui_ctrl_t* ctrl);
 
 bool amxtui_ctrl_is_type(amxtui_ctrl_t* ctrl, const char* type_name);
+
+amxtui_ctrl_t* amxtui_ctrl_get_type(amxtui_ctrl_t* ctrl, const char* type_name);
 
 int amxtui_ctrl_add_signal(amxtui_ctrl_t* ctrl, const char* signal);
 

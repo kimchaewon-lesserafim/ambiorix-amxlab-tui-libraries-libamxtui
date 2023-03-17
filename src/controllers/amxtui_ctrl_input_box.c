@@ -81,6 +81,7 @@ static void amxtui_ctrl_ib_show(const amxtui_widget_t* widget, amxtui_ctrl_t* ct
     int offset = GET_INT32(text_offset, NULL);
     int len = 0;
 
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     ibctrl = amxc_container_of(ctrl, amxtui_ctrl_input_box_t, ctrl);
     if(pos == -1) {
         pos = amxt_il_text_length(&ibctrl->il, amxt_il_no_flags, 0);
@@ -125,6 +126,7 @@ static bool amxtui_ctrl_ib_handle_ctrl_key(amxtui_widget_t* widget,
     // an input box that doesn't have focus is not handling any keys
     when_false(amxtui_widget_has_focus(widget), exit);
 
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     ibctrl = amxc_container_of(ctrl, amxtui_ctrl_input_box_t, ctrl);
     len = amxt_il_text_length(&ibctrl->il, amxt_il_no_flags, 0);
     if(GET_INT32(cursor_pos, NULL) == -1) {
@@ -209,6 +211,8 @@ static bool amxtui_ctrl_ib_handle_key(amxtui_widget_t* widget,
 
     // an input box that doesn't have focus is not handling any keys
     when_false(amxtui_widget_has_focus(widget), exit);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     ibctrl = amxc_container_of(ctrl, amxtui_ctrl_input_box_t, ctrl);
     txt[0] = key;
 
@@ -267,6 +271,8 @@ exit:
 static int amxtui_ctrl_delete_input_box(amxtui_ctrl_t** ctrl) {
     amxtui_ctrl_input_box_t* ibctrl = NULL;
     when_null(ctrl, exit);
+    when_null(*ctrl, exit);
+    when_false(strcmp(amxtui_ctrl_type_name(*ctrl), CTRL_NAME) == 0, exit);
 
     ibctrl = amxc_container_of((*ctrl), amxtui_ctrl_input_box_t, ctrl);
     amxtui_ctrl_clean(&ibctrl->ctrl);
@@ -307,8 +313,10 @@ int amxtui_ctrl_input_box_set_text(amxtui_ctrl_t* ctrl, const char* txt) {
     amxtui_ctrl_input_box_t* ibctrl = NULL;
 
     when_null(ctrl, exit);
+    when_null(txt, exit);
     when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
 
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     ibctrl = amxc_container_of(ctrl, amxtui_ctrl_input_box_t, ctrl);
     amxt_il_reset(&ibctrl->il);
     amxt_il_insert_block(&ibctrl->il, txt, strlen(txt));
