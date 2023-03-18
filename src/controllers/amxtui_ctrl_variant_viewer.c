@@ -123,15 +123,21 @@ static void amxtui_vv_widget_stop_edit(UNUSED const char* const sig_name,
     const amxc_var_t* item_index = NULL;
     amxtui_tree_node_t* node = NULL;
     amxc_var_t* node_data = NULL;
+    amxc_var_t tmp;
     uint32_t data_type = AMXC_VAR_ID_ANY;
 
+    amxc_var_init(&tmp);
     item_index = amxtui_tb_widget_get_selected_node(widget);
     node = amxtui_ctrl_tb_get_node(ctrl, item_index);
     node_data = amxtui_tree_node_get_data(node);
     data_type = amxc_var_type_of(node_data);
 
-    amxc_var_copy(node_data, data);
-    amxc_var_cast(node_data, data_type);
+    amxc_var_copy(&tmp, data);
+    if(amxc_var_cast(&tmp, data_type) != 0) {
+        // TODO : error message invalid value
+    } else {
+        amxtui_tree_node_set_data(node, &tmp);
+    }
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
@@ -143,6 +149,7 @@ static void amxtui_vv_widget_stop_edit(UNUSED const char* const sig_name,
 
     amxtui_widget_redraw(widget);
 
+    amxc_var_clean(&tmp);
     return;
 }
 
