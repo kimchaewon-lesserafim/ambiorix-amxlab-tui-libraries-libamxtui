@@ -96,6 +96,7 @@ typedef enum _amxtui_print_type {
     amxtui_print_normal,
     amxtui_print_selected,
     amxtui_print_focused,
+    amxtui_print_data,
 } amxtui_print_type_t;
 
 typedef bool (* amxtui_ctrl_key_fn_t) (amxtui_widget_t* widget,

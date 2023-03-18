@@ -197,7 +197,7 @@ int amxtui_ctrl_fb_scan(amxtui_ctrl_t* ctrl, const char* dir) {
     amxc_string_set(&fbctrl->dir, "/");
 
     scan_data.fbctrl = fbctrl;
-    scan_data.node = NULL; // uses top node
+    scan_data.node = amxtui_ctrl_tb_root(ctrl); // uses top node
     amxp_dir_scan(amxc_string_get(&fbctrl->dir, 0),
                   NULL,
                   false,

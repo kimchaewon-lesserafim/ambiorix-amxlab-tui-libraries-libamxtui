@@ -123,12 +123,12 @@ static int amxtui_widget_draw_buttons(const amxtui_widget_t* widget,
     // buttons are only visisble when:
     // 1. the widget has a box
     // 2. the widget has focus
-    int x = 2;
+    int x = 3;
     int index = 0;
     amxc_llist_it_t* current = amxc_llist_get_first(&widget->buttons);
 
     if(widget->active_button >= 0) {
-        int needed_width = 2;
+        int needed_width = 3;
         amxc_llist_for_each(it, &widget->buttons) {
             amxc_string_t* str = amxc_container_of(it, amxc_string_t, it);
             needed_width += amxc_string_text_length(str) + 2;
@@ -142,7 +142,9 @@ static int amxtui_widget_draw_buttons(const amxtui_widget_t* widget,
         index = 0;
         if(needed_width > cols - 3) {
             // print indicator that more buttons on the left are available
+            wattron(widget->window, COLOR_PAIR(AMXTUI_COLOR_BLACK_CYAN));
             mvwprintw(widget->window, lines - 1, 1, "<");
+            wattroff(widget->window, COLOR_PAIR(AMXTUI_COLOR_BLACK_CYAN));
         }
         while(needed_width > cols - 3) {
             amxc_string_t* str = amxc_container_of(current, amxc_string_t, it);
@@ -156,7 +158,9 @@ static int amxtui_widget_draw_buttons(const amxtui_widget_t* widget,
         amxc_string_t* str = amxc_container_of(current, amxc_string_t, it);
         if(x + (int) amxc_string_text_length(str) > cols - 3) {
             // print indicator that more buttons on the right are available
-            mvwprintw(widget->window, lines - 1, cols - 1, ">");
+            wattron(widget->window, COLOR_PAIR(AMXTUI_COLOR_BLACK_CYAN));
+            mvwprintw(widget->window, lines - 1, cols - 2, ">");
+            wattroff(widget->window, COLOR_PAIR(AMXTUI_COLOR_BLACK_CYAN));
             break;
         }
         if(index == widget->active_button) {
@@ -178,25 +182,42 @@ bool amxtui_widget_handle_ctrl_key(amxtui_widget_t* widget,
                                    uint32_t ctrl_key) {
     bool handled = false;
 
-    when_true(widget->attrs.is_visible, exit);
+    when_false(widget->attrs.is_visible, exit);
 
     // buttons are only available when
     // 1. the widget has focus
-    // 2. the widhet has a box
-    if(widget->attrs.has_focus && widget->attrs.has_box) {
+    // 2. the widget has a box
+    // 3. the widget has buttons
+    if(widget->attrs.has_focus &&
+       widget->attrs.has_box &&
+       !amxc_llist_is_empty(&widget->buttons)) {
+        int nbuttons = (int) amxc_llist_size(&widget->buttons);
         switch(ctrl_key) {
-        case amxt_key_tab:
-            if(!amxc_llist_is_empty(&widget->buttons)) {
-                widget->active_button++;
-                if(widget->active_button >= (int) amxc_llist_size(&widget->buttons)) {
+        case amxt_key_left:
+            if(widget->active_button >= 0) {
+                handled = true;
+                widget->active_button--;
+                if(widget->active_button >= nbuttons) {
                     widget->active_button = -1;
                 }
+            }
+            break;
+        case amxt_key_right:
+            if(widget->active_button >= 0) {
                 handled = true;
-                amxtui_widget_redraw(widget);
+                widget->active_button++;
+            }
+            break;
+        case amxt_key_tab:
+            handled = true;
+            widget->active_button++;
+            if(widget->active_button >= nbuttons) {
+                widget->active_button = -1;
             }
             break;
         case amxt_key_newline:
             if(widget->active_button >= 0) {
+                handled = true;
                 amxc_llist_it_t* it = amxc_llist_get_at(&widget->buttons,
                                                         widget->active_button);
                 amxc_string_t* str = amxc_container_of(it, amxc_string_t, it);
@@ -204,14 +225,16 @@ bool amxtui_widget_handle_ctrl_key(amxtui_widget_t* widget,
                                       CTRL_SIG_BUTTON,
                                       amxc_string_get(str, 0));
                 widget->active_button = -1;
-                handled = true;
-                amxtui_widget_redraw(widget);
             }
             break;
         default:
+            handled = false;
             break;
         }
-        when_true(handled, exit);
+        if(handled) {
+            amxtui_widget_redraw(widget);
+            goto exit;
+        }
     }
 
     if((widget->ctrl != NULL) && (widget->ctrl->handle_ctrl_key != NULL)) {
@@ -234,7 +257,7 @@ bool amxtui_widget_handle_key(amxtui_widget_t* widget,
                               char key) {
     bool handled = false;
 
-    when_true(widget->attrs.is_visible, exit);
+    when_false(widget->attrs.is_visible, exit);
 
     if((widget->ctrl != NULL) && (widget->ctrl->handle_key != NULL)) {
         handled = widget->ctrl->handle_key(widget, widget->ctrl, key);
@@ -320,6 +343,7 @@ int amxtui_widget_init(amxtui_widget_t* widget,
     widget->ctrl_data = NULL;
     widget->color_pair = AMXTUI_COLOR_WHITE_BLACK;
     widget->color_focus_pair = AMXTUI_COLOR_GREEN_BLACK;
+    widget->color_data_pair = AMXTUI_COLOR_BLUE_BLACK;
 
     amxc_llist_it_init(&widget->it);
     amxc_llist_init(&widget->buttons);
@@ -550,6 +574,16 @@ exit:
     return 0;
 }
 
+int amxtui_widget_set_data_color(amxtui_widget_t* widget,
+                                 int32_t color_pair) {
+    when_null(widget, exit);
+
+    widget->color_data_pair = color_pair;
+
+exit:
+    return 0;
+}
+
 int amxtui_widget_set_ctrl(amxtui_widget_t* widget,
                            amxtui_ctrl_t* ctrl) {
     when_null(widget, exit);
@@ -662,10 +696,12 @@ int amxtui_widget_print_at(const amxtui_widget_t* widget,
             wattron(widget->window, COLOR_PAIR(widget->color_focus_pair));
         }
         wattron(widget->window, A_STANDOUT);
-    }
-    if(type == amxtui_print_focused) {
+    } else if(type == amxtui_print_focused) {
         wattron(widget->window, COLOR_PAIR(widget->color_focus_pair));
+    } else if(type == amxtui_print_data) {
+        wattron(widget->window, COLOR_PAIR(widget->color_data_pair));
     }
+
     // print the text, inner coordinates start at 1 when a box is drawn
     mvwprintw(widget->window, line + offset, col, "%s", print_txt);
     if(type == amxtui_print_selected) {
@@ -673,9 +709,10 @@ int amxtui_widget_print_at(const amxtui_widget_t* widget,
             wattroff(widget->window, COLOR_PAIR(widget->color_focus_pair));
         }
         wattroff(widget->window, A_STANDOUT);
-    }
-    if(type == amxtui_print_focused) {
+    } else if(type == amxtui_print_focused) {
         wattroff(widget->window, COLOR_PAIR(widget->color_focus_pair));
+    } else if(type == amxtui_print_data) {
+        wattroff(widget->window, COLOR_PAIR(widget->color_data_pair));
     }
 
     rv = 0;

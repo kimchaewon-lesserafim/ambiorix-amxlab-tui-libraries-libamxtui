@@ -158,7 +158,7 @@ exit:
     return 0;
 }
 
-const char* amxtui_ctrl_type_name(amxtui_ctrl_t* ctrl) {
+const char* amxtui_ctrl_type_name(const amxtui_ctrl_t* ctrl) {
     const char* name = NULL;
     when_null(ctrl, exit);
     when_null(ctrl->ctrl_type, exit);
@@ -169,7 +169,7 @@ exit:
     return name;
 }
 
-bool amxtui_ctrl_is_type(amxtui_ctrl_t* ctrl, const char* type_name) {
+bool amxtui_ctrl_is_type(const amxtui_ctrl_t* ctrl, const char* type_name) {
     bool is_type = false;
     const char* name = amxtui_ctrl_type_name(ctrl);
     when_null(name, exit);
@@ -185,8 +185,8 @@ exit:
     return is_type;
 }
 
-amxtui_ctrl_t* amxtui_ctrl_get_type(amxtui_ctrl_t* ctrl, const char* type_name) {
-    amxtui_ctrl_t* type_ctrl = ctrl;
+amxtui_ctrl_t* amxtui_ctrl_get_type(const amxtui_ctrl_t* ctrl, const char* type_name) {
+    amxtui_ctrl_t* type_ctrl = (amxtui_ctrl_t*) ctrl;
     const char* name = amxtui_ctrl_type_name(ctrl);
     when_null(name, exit);
     when_null(type_name, exit);

@@ -119,6 +119,9 @@ int amxtui_widget_set_color(amxtui_widget_t* widget,
 int amxtui_widget_set_focus_color(amxtui_widget_t* widget,
                                   int32_t color_pair);
 
+int amxtui_widget_set_data_color(amxtui_widget_t* widget,
+                                 int32_t color_pair);
+
 int amxtui_widget_add_button(amxtui_widget_t* widget,
                              const char* button_txt);
 

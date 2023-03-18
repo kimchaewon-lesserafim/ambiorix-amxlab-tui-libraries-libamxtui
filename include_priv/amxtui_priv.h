@@ -63,6 +63,7 @@ struct _amxtui_widget {
     amxc_var_t* ctrl_data;              // specific controller data for this widget
     int32_t color_pair;                 // color pair index when widget has no focus
     int32_t color_focus_pair;           // color pair index when widget has focus
+    int32_t color_data_pair;            // color pair index when widget has no focus
     amxc_llist_t children;              // list of child widgets
 };
 

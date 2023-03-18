@@ -116,6 +116,9 @@ void amxtui_tree_node_sort(amxtui_tree_node_t* node);
 amxtui_tree_node_t* amxtui_tree_node_find(amxtui_tree_node_t* node,
                                           amxc_llist_t* parts);
 
+int amxtui_tree_set_data(amxtui_tree_node_t* node,
+                         amxc_var_t* var);
+
 #ifdef __cplusplus
 }
 #endif
