@@ -94,13 +94,22 @@ int amxtui_widget_set_pos(amxtui_widget_t* widget,
                           int32_t y,
                           amxtui_size_pos_type_t y_type);
 
-int amxtui_widget_set_ctrl(amxtui_widget_t* widget, amxtui_ctrl_t* ctrl);
+int amxtui_widget_set_ctrl(amxtui_widget_t* widget,
+                           amxtui_ctrl_t* ctrl);
 
 amxtui_ctrl_t* amxtui_widget_get_ctrl(amxtui_widget_t* widget);
 
-int amxtui_widget_set_title(amxtui_widget_t* widget, const char* title);
+int amxtui_widget_set_title(amxtui_widget_t* widget,
+                            const char* title);
 
-int amxtui_widget_add_button(amxtui_widget_t* widget, const char* button_txt);
+int amxtui_widget_set_box(amxtui_widget_t* widget,
+                          bool has_box);
+
+int amxtui_widget_add_button(amxtui_widget_t* widget,
+                             const char* button_txt);
+
+int amxtui_widget_remove_button(amxtui_widget_t* widget,
+                                const char* button_txt);
 
 int amxtui_widget_print_at(const amxtui_widget_t* widget,
                            int line,
@@ -116,7 +125,9 @@ int amxtui_widget_print(const amxtui_widget_t* widget,
                         const amxc_string_t* txt,
                         size_t str_offset);
 
-int amxtui_widget_show_cursor(const amxtui_widget_t* widget, int x, int y);
+int amxtui_widget_show_cursor(const amxtui_widget_t* widget,
+                              int x,
+                              int y);
 
 bool amxtui_widget_has_focus(const amxtui_widget_t* widget);
 

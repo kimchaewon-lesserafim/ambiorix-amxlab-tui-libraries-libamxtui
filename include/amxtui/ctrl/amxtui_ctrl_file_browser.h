@@ -68,6 +68,8 @@ extern "C"
 
 #include <amxtui/amxtui_types.h>
 
+#define CTRL_SIG_FB_SEL_CHANGED  "fb:sel-changed"
+
 // file browser controller data functions
 int amxtui_ctrl_fb_scan(amxtui_ctrl_t* ctrl, const char* dir);
 

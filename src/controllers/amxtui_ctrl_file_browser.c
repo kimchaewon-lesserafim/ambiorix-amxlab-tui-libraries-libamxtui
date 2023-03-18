@@ -110,6 +110,22 @@ static void amxtui_ctrl_fb_expand_node(UNUSED const char* const sig_name,
     amxtui_ctrl_trigger_data(&fbctrl->ctrl, CTRL_SIG_REDRAW, NULL);
 }
 
+static void amxtui_ctrl_fb_sel_changed(UNUSED const char* const sig_name,
+                                       const amxc_var_t* const data,
+                                       void* const priv) {
+    amxtui_ctrl_file_browser_t* fbctrl = (amxtui_ctrl_file_browser_t*) priv;
+    amxtui_tree_node_t* node = amxtui_ctrl_tb_get_node(&fbctrl->ctrl, data);
+    amxc_string_t path;
+
+    amxc_string_init(&path, 0);
+    amxtui_tree_node_path(node, &path, "/");
+    amxc_string_prepend(&path, "/", 1);
+
+    amxtui_ctrl_emit_text(&fbctrl->ctrl, CTRL_SIG_FB_SEL_CHANGED, amxc_string_get(&path, 0));
+
+    amxc_string_clean(&path);
+}
+
 static int amxtui_ctrl_new_file_browser(amxtui_ctrl_t** ctrl) {
     amxtui_ctrl_file_browser_t* fbctrl = NULL;
     when_null(ctrl, exit);
@@ -119,7 +135,18 @@ static int amxtui_ctrl_new_file_browser(amxtui_ctrl_t** ctrl) {
     amxc_string_init(&fbctrl->dir, 0);
     amxc_string_set(&fbctrl->dir, "/");
 
-    amxp_slot_connect(&fbctrl->ctrl.base->sigmngr, CTRL_SIG_TB_EXPAND, NULL, amxtui_ctrl_fb_expand_node, fbctrl);
+    amxtui_ctrl_add_signal(&fbctrl->ctrl, CTRL_SIG_FB_SEL_CHANGED);
+
+    amxp_slot_connect(&fbctrl->ctrl.base->sigmngr,
+                      CTRL_SIG_TB_EXPAND,
+                      NULL,
+                      amxtui_ctrl_fb_expand_node,
+                      fbctrl);
+    amxp_slot_connect(&fbctrl->ctrl.base->sigmngr,
+                      CTRL_SIG_TB_SEL_CHANGED,
+                      NULL,
+                      amxtui_ctrl_fb_sel_changed,
+                      fbctrl);
 
     *ctrl = &fbctrl->ctrl;
 
@@ -171,7 +198,10 @@ int amxtui_ctrl_fb_scan(amxtui_ctrl_t* ctrl, const char* dir) {
 
     scan_data.fbctrl = fbctrl;
     scan_data.node = NULL; // uses top node
-    amxp_dir_scan(amxc_string_get(&fbctrl->dir, 0), NULL, false, amxtui_ctrl_fb_fill_node, &scan_data);
+    amxp_dir_scan(amxc_string_get(&fbctrl->dir, 0),
+                  NULL,
+                  false,
+                  amxtui_ctrl_fb_fill_node, &scan_data);
     amxtui_tree_node_sort(amxtui_ctrl_tb_root(&fbctrl->ctrl));
 
     rv = 0;

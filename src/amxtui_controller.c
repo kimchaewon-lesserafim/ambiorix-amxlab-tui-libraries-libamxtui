@@ -110,8 +110,8 @@ int amxtui_ctrl_init(amxtui_ctrl_t* ctrl,
     when_null(ctrl, exit);
 
     amxp_sigmngr_init(&ctrl->sigmngr);
-    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_REDRAW); // when redraw of widget(s) is needed
-    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_BUTTON); // when button is pressed in widget
+    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_REDRAW);
+    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_BUTTON);
 
     ctrl->show_content = show_fn;
     ctrl->handle_ctrl_key = ctrl_key_fn;
@@ -214,6 +214,19 @@ int amxtui_ctrl_emit_text(amxtui_ctrl_t* ctrl, const char* signal, const char* t
     amxc_var_init(&data);
     amxc_var_set(cstring_t, &data, txt);
     amxp_sigmngr_emit_signal(&ctrl->sigmngr, signal, &data);
+    amxc_var_clean(&data);
+
+exit:
+    return 0;
+}
+
+int amxtui_ctrl_trigger_text(amxtui_ctrl_t* ctrl, const char* signal, const char* txt) {
+    amxc_var_t data;
+    when_null(ctrl, exit);
+
+    amxc_var_init(&data);
+    amxc_var_set(cstring_t, &data, txt);
+    amxp_sigmngr_trigger_signal(&ctrl->sigmngr, signal, &data);
     amxc_var_clean(&data);
 
 exit:

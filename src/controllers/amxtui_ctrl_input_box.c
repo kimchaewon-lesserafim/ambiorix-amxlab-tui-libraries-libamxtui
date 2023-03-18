@@ -70,7 +70,8 @@ typedef struct _amxtui_ctrl_input_box {
     amxtui_ctrl_t ctrl;
 } amxtui_ctrl_input_box_t;
 
-static void amxtui_ctrl_ib_show(const amxtui_widget_t* widget, amxtui_ctrl_t* ctrl) {
+static void amxtui_ctrl_ib_show(const amxtui_widget_t* widget,
+                                amxtui_ctrl_t* ctrl) {
     amxtui_ctrl_input_box_t* ibctrl = NULL;
     int cols = amxtui_widget_width(widget);
     amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
@@ -106,7 +107,12 @@ static void amxtui_ctrl_ib_show(const amxtui_widget_t* widget, amxtui_ctrl_t* ct
         }
     }
 
-    amxtui_widget_print(widget, 0, amxtui_allign_left, amxtui_print_normal, &ibctrl->il.buffer, offset);
+    amxtui_widget_print(widget,
+                        0,
+                        amxtui_allign_left,
+                        amxtui_print_normal,
+                        &ibctrl->il.buffer,
+                        offset);
     amxtui_widget_show_cursor(widget, pos - offset, 0);
     if(GET_INT32(cursor_pos, NULL) != -1) {
         amxc_var_set(int32_t, cursor_pos, pos);
@@ -139,7 +145,9 @@ static bool amxtui_ctrl_ib_handle_ctrl_key(amxtui_widget_t* widget,
     switch(ctrl_key) {
     case amxt_key_backspace:
         amxt_il_remove_char(&ibctrl->il, amxt_il_no_flags);
-        amxtui_ctrl_emit_text(&ibctrl->ctrl, CTRL_SIG_UPDATE, amxt_il_text(&ibctrl->il, amxt_il_no_flags, 0));
+        amxtui_ctrl_emit_text(&ibctrl->ctrl,
+                              CTRL_SIG_IB_UPDATE,
+                              amxt_il_text(&ibctrl->il, amxt_il_no_flags, 0));
         break;
     case amxt_key_left:
         amxt_il_move_cursor(&ibctrl->il, -1);
@@ -149,22 +157,16 @@ static bool amxtui_ctrl_ib_handle_ctrl_key(amxtui_widget_t* widget,
         break;
     case amxt_key_delete:
         amxt_il_remove_char(&ibctrl->il, amxt_il_keep_cursor_pos);
-        amxtui_ctrl_emit_text(&ibctrl->ctrl, CTRL_SIG_UPDATE, amxt_il_text(&ibctrl->il, amxt_il_no_flags, 0));
+        amxtui_ctrl_emit_text(&ibctrl->ctrl,
+                              CTRL_SIG_IB_UPDATE,
+                              amxt_il_text(&ibctrl->il, amxt_il_no_flags, 0));
         break;
     case amxt_key_newline:
-        amxtui_ctrl_emit_text(&ibctrl->ctrl, CTRL_SIG_SELECT, amxt_il_text(&ibctrl->il, amxt_il_no_flags, 0));
+        amxtui_ctrl_emit_text(&ibctrl->ctrl,
+                              CTRL_SIG_IB_SELECT,
+                              amxt_il_text(&ibctrl->il, amxt_il_no_flags, 0));
         amxt_il_reset(&ibctrl->il);
         break;
-    case amxt_key_tab: {
-        /* TODO: implement tab key
-           amxc_var_t cmd;
-           amxc_var_init(&cmd);
-           amxc_var_set(cstring_t, &cmd, amxt_il_text(&ibctrl->il, 0, 0));
-           amxp_sigmngr_emit_signal(view->ctrl, "ctrl:complete", &cmd);
-           amxc_var_clean(&cmd);
-         */
-    }
-    break;
     case amxt_key_home:
         amxt_il_set_cursor_pos(&ibctrl->il, 0);
         break;
@@ -183,7 +185,8 @@ static bool amxtui_ctrl_ib_handle_ctrl_key(amxtui_widget_t* widget,
         break;
     }
 
-    if(amxt_il_cursor_pos(&ibctrl->il) < (int) amxt_il_text_length(&ibctrl->il, amxt_il_no_flags, 0)) {
+    len = (int) amxt_il_text_length(&ibctrl->il, amxt_il_no_flags, 0);
+    if(amxt_il_cursor_pos(&ibctrl->il) < len) {
         amxc_var_set(int32_t, cursor_pos, amxt_il_cursor_pos(&ibctrl->il));
     } else {
         amxc_var_set(int32_t, cursor_pos, -1);
@@ -227,7 +230,9 @@ static bool amxtui_ctrl_ib_handle_key(amxtui_widget_t* widget,
         amxtui_ctrl_trigger_data(&ibctrl->ctrl, CTRL_SIG_REDRAW, NULL);
         amxtui_screen_show(widget);
 
-        amxtui_ctrl_emit_text(&ibctrl->ctrl, CTRL_SIG_UPDATE, amxt_il_text(&ibctrl->il, amxt_il_no_flags, 0));
+        amxtui_ctrl_emit_text(&ibctrl->ctrl,
+                              CTRL_SIG_IB_UPDATE,
+                              amxt_il_text(&ibctrl->il, amxt_il_no_flags, 0));
         handled = true;
     }
 
@@ -259,8 +264,8 @@ static int amxtui_ctrl_new_input_box(amxtui_ctrl_t** ctrl) {
                      amxtui_ctrl_ib_handle_key,
                      amxtui_ctrl_ib_get_data);
 
-    amxtui_ctrl_add_signal(&ibctrl->ctrl, CTRL_SIG_UPDATE); // when input has changed
-    amxtui_ctrl_add_signal(&ibctrl->ctrl, CTRL_SIG_SELECT); // when enter was pressed
+    amxtui_ctrl_add_signal(&ibctrl->ctrl, CTRL_SIG_IB_UPDATE);
+    amxtui_ctrl_add_signal(&ibctrl->ctrl, CTRL_SIG_IB_SELECT);
 
     *ctrl = &ibctrl->ctrl;
 
@@ -293,22 +298,22 @@ CONSTRUCTOR_LVL(102) static void amxtui_ctrl_types_init(void) {
     amxtui_ctrl_type_register(&amxtui_ctrl_input_box, CTRL_NAME);
 }
 
-void amxtui_ctrl_input_box_slot_set_text(UNUSED const char* const sig_name,
-                                         const amxc_var_t* const data,
-                                         void* const priv) {
+void amxtui_ib_widget_slot_set_text(UNUSED const char* const sig_name,
+                                    const amxc_var_t* const data,
+                                    void* const priv) {
     amxtui_widget_t* widget = (amxtui_widget_t*) priv;
     const char* txt = NULL;
 
     when_false(amxc_var_type_of(data) == AMXC_VAR_ID_CSTRING, exit);
     txt = GET_CHAR(data, NULL);
 
-    amxtui_ctrl_input_box_set_text(amxtui_widget_get_ctrl(widget), txt);
+    amxtui_ctrl_ib_set_text(amxtui_widget_get_ctrl(widget), txt);
 
 exit:
     return;
 }
 
-int amxtui_ctrl_input_box_set_text(amxtui_ctrl_t* ctrl, const char* txt) {
+int amxtui_ctrl_ib_set_text(amxtui_ctrl_t* ctrl, const char* txt) {
     int rv = -1;
     amxtui_ctrl_input_box_t* ibctrl = NULL;
 

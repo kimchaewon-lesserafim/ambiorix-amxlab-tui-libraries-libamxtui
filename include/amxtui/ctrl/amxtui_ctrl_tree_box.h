@@ -68,8 +68,9 @@ extern "C"
 
 #include <amxtui/amxtui_types.h>
 
-#define CTRL_SIG_TB_EXPAND   "expand"
-#define CTRL_SIG_TB_COLLAPSE "collapse"
+#define CTRL_SIG_TB_EXPAND       "tb:expand"
+#define CTRL_SIG_TB_COLLAPSE     "tb:collapse"
+#define CTRL_SIG_TB_SEL_CHANGED  "tb:sel-changed"
 
 typedef struct _amxtui_tree_node amxtui_tree_node_t;
 

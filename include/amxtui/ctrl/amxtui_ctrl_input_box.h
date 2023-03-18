@@ -70,14 +70,14 @@ extern "C"
 
 #include <amxt/amxt_il.h>
 
-#define CTRL_SIG_UPDATE "update"
-#define CTRL_SIG_SELECT "select"
+#define CTRL_SIG_IB_UPDATE "ib:update"
+#define CTRL_SIG_IB_SELECT "ib:select"
 
-int amxtui_ctrl_input_box_set_text(amxtui_ctrl_t* ctrl, const char* txt);
+int amxtui_ctrl_ib_set_text(amxtui_ctrl_t* ctrl, const char* txt);
 
-void amxtui_ctrl_input_box_slot_set_text(const char* const sig_name,
-                                         const amxc_var_t* const data,
-                                         void* const priv);
+void amxtui_ib_widget_slot_set_text(const char* const sig_name,
+                                    const amxc_var_t* const data,
+                                    void* const priv);
 
 /* SUPPORTED INPUT BOX CONTROLLER SIGNALS
 

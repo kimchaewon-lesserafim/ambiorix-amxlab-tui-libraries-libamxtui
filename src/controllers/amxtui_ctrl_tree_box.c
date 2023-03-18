@@ -354,9 +354,13 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     tbctrl = amxc_container_of(ctrl, amxtui_ctrl_tree_box_t, ctrl);
     selected_node = amxtui_tree_get_node(&tbctrl->top.nodes, 0, selected_item);
+    current = selected_node;
 
     switch(ctrl_key) {
     case amxt_key_newline:
+        break;
+    case amxt_key_tab:
+        amxtui_ctrl_emit_data(&tbctrl->ctrl, CTRL_SIG_TB_SEL_CHANGED, selected_item);
         break;
     case amxt_key_left:
         if(selected_node->parent->parent != NULL) {
@@ -375,49 +379,52 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
         selected_node = NODE_AT(&tbctrl->top.nodes, 0);
         line = 0;
         break;
-    case amxt_key_end:
+    case amxt_key_end: {
+        amxtui_tree_node_t* tmp = selected_node;
         selected_node = NODE(amxc_array_get_last(&tbctrl->top.nodes));
         line = amxtui_widget_height(widget) - 1;
-        current = selected_node;
-        selected_node = amxtui_tree_get_next(current);
-        while(selected_node != current) {
-            current = selected_node;
-            selected_node = amxtui_tree_get_next(current);
+        selected_node = amxtui_tree_get_next(tmp);
+        while(selected_node != tmp) {
+            tmp = selected_node;
+            selected_node = amxtui_tree_get_next(tmp);
         }
-        break;
-    case amxt_key_down:
-        current = selected_node;
-        selected_node = amxtui_tree_get_next(current);
-        if(current != selected_node) {
+    }
+    break;
+    case amxt_key_down: {
+        amxtui_tree_node_t* tmp = selected_node;
+        selected_node = amxtui_tree_get_next(tmp);
+        if(tmp != selected_node) {
             line++;
         }
-        break;
-    case amxt_key_up:
-        current = selected_node;
-        selected_node = amxtui_tree_get_prev(current);
-        if(current != selected_node) {
+    }
+    break;
+    case amxt_key_up: {
+        amxtui_tree_node_t* tmp = selected_node;
+        selected_node = amxtui_tree_get_prev(tmp);
+        if(tmp != selected_node) {
             line--;
         }
-        break;
+    }
+    break;
     case amxt_key_page_down: {
         int nlines = amxtui_widget_height(widget) - 1;
-        current = selected_node;
-        selected_node = amxtui_tree_get_next(current);
-        while(nlines > 0 && selected_node != current) {
+        amxtui_tree_node_t* tmp = selected_node;
+        selected_node = amxtui_tree_get_next(tmp);
+        while(nlines > 0 && selected_node != tmp) {
             nlines--;
-            current = selected_node;
-            selected_node = amxtui_tree_get_next(current);
+            tmp = selected_node;
+            selected_node = amxtui_tree_get_next(tmp);
         }
     }
     break;
     case amxt_key_page_up: {
         int nlines = amxtui_widget_height(widget) - 1;
-        current = selected_node;
-        selected_node = amxtui_tree_get_prev(current);
-        while(nlines > 0 && selected_node != current) {
+        amxtui_tree_node_t* tmp = selected_node;
+        selected_node = amxtui_tree_get_prev(tmp);
+        while(nlines > 0 && selected_node != tmp) {
             nlines--;
-            current = selected_node;
-            selected_node = amxtui_tree_get_prev(current);
+            tmp = selected_node;
+            selected_node = amxtui_tree_get_prev(tmp);
         }
     }
     break;
@@ -429,6 +436,10 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
     amxc_var_set_type(selected_item, AMXC_VAR_ID_LIST);
     amxtui_tree_build_index(selected_node, selected_item);
     amxc_var_set(int32_t, selected_line, line);
+
+    if(selected_node != current) {
+        amxtui_ctrl_emit_data(&tbctrl->ctrl, CTRL_SIG_TB_SEL_CHANGED, selected_item);
+    }
 
     if(handled) {
         amxtui_widget_redraw(widget);
@@ -492,8 +503,9 @@ static int amxtui_ctrl_new_tree_box(amxtui_ctrl_t** ctrl) {
                      amxtui_ctrl_tb_handle_key,
                      amxtui_ctrl_tb_get_data);
 
-    amxtui_ctrl_add_signal(&tbctrl->ctrl, CTRL_SIG_TB_EXPAND);   // item is expanded
-    amxtui_ctrl_add_signal(&tbctrl->ctrl, CTRL_SIG_TB_COLLAPSE); // item is collapsed
+    amxtui_ctrl_add_signal(&tbctrl->ctrl, CTRL_SIG_TB_EXPAND);
+    amxtui_ctrl_add_signal(&tbctrl->ctrl, CTRL_SIG_TB_COLLAPSE);
+    amxtui_ctrl_add_signal(&tbctrl->ctrl, CTRL_SIG_TB_SEL_CHANGED);
 
     amxc_array_init(&tbctrl->top.nodes, 5);
 
