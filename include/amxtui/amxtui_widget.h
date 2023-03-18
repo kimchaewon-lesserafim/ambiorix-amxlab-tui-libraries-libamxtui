@@ -68,6 +68,14 @@ extern "C"
 
 #include <amxtui/amxtui_types.h>
 
+#define AMXTUI_COLOR_GREEN_BLACK    1
+#define AMXTUI_COLOR_WHITE_BLACK    2
+#define AMXTUI_COLOR_BLUE_BLACK     3
+#define AMXTUI_COLOR_RED_BLACK      4
+#define AMXTUI_COLOR_YELLOW_BLACK   5
+#define AMXTUI_COLOR_BLACK_WHITE    6
+#define AMXTUI_COLOR_BLACK_CYAN     7
+
 int amxtui_widget_new(amxtui_widget_t** widget,
                       const char* ctrl_type,
                       int32_t width,
@@ -105,6 +113,12 @@ int amxtui_widget_set_title(amxtui_widget_t* widget,
 int amxtui_widget_set_box(amxtui_widget_t* widget,
                           bool has_box);
 
+int amxtui_widget_set_color(amxtui_widget_t* widget,
+                            int32_t color_code);
+
+int amxtui_widget_set_focus_color(amxtui_widget_t* widget,
+                                  int32_t color_pair);
+
 int amxtui_widget_add_button(amxtui_widget_t* widget,
                              const char* button_txt);
 
@@ -129,11 +143,17 @@ int amxtui_widget_show_cursor(const amxtui_widget_t* widget,
                               int x,
                               int y);
 
+bool amxtui_widget_is_child(const amxtui_widget_t* widget);
+
 bool amxtui_widget_has_focus(const amxtui_widget_t* widget);
 
 size_t amxtui_widget_width(const amxtui_widget_t* widget);
 
 size_t amxtui_widget_height(const amxtui_widget_t* widget);
+
+int amxtui_widget_screen_pos_x(const amxtui_widget_t* widget);
+
+int amxtui_widget_screen_pos_y(const amxtui_widget_t* widget);
 
 int amxtui_widget_connect(const amxtui_widget_t* source_widget,
                           amxtui_widget_t* dest_widget,

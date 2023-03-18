@@ -181,6 +181,10 @@ void amxtui_screen_disconnect_widget(amxtui_widget_t* widget) {
     }
 }
 
+amxc_llist_t* amxtui_screen_children(void) {
+    return &screen.windows;
+}
+
 int amxtui_screen_init(void) {
     // Initialize ncurses
     initscr();
@@ -189,6 +193,11 @@ int amxtui_screen_init(void) {
 
     init_pair(1, COLOR_GREEN, COLOR_BLACK);
     init_pair(2, COLOR_WHITE, COLOR_BLACK);
+    init_pair(3, COLOR_BLUE, COLOR_BLACK);
+    init_pair(4, COLOR_RED, COLOR_BLACK);
+    init_pair(5, COLOR_YELLOW, COLOR_BLACK);
+    init_pair(6, COLOR_BLACK, COLOR_WHITE);
+    init_pair(7, COLOR_BLACK, COLOR_CYAN);
 
     keypad(stdscr, TRUE);
 
@@ -316,12 +325,14 @@ int amxtui_screen_set_focus(amxtui_widget_t* widget) {
 
     if(screen.focused != NULL) {
         screen.focused->attrs.has_focus = false;
+        wbkgdset(screen.focused->window, COLOR_PAIR(screen.focused->color_pair));
         amxtui_widget_redraw(screen.focused);
     }
 
     screen.focused = widget;
 
     screen.focused->attrs.has_focus = true;
+    wbkgdset(screen.focused->window, COLOR_PAIR(screen.focused->color_focus_pair));
     amxtui_widget_redraw(screen.focused);
 
 exit:

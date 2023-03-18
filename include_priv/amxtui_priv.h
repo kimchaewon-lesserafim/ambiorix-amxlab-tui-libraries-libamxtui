@@ -61,6 +61,9 @@ struct _amxtui_widget {
     int32_t active_button;              // current active button, set to -1 if no button active
     amxtui_ctrl_t* ctrl;                // current widget controller
     amxc_var_t* ctrl_data;              // specific controller data for this widget
+    int32_t color_pair;                 // color pair index when widget has no focus
+    int32_t color_focus_pair;           // color pair index when widget has focus
+    amxc_llist_t children;              // list of child widgets
 };
 
 PRIVATE
@@ -68,6 +71,9 @@ void amxtui_screen_disconnect_widget(amxtui_widget_t* widget);
 
 PRIVATE
 bool amxtui_widget_handle_ctrl_key(amxtui_widget_t* widget, uint32_t ctrl_key);
+
+PRIVATE
+amxc_llist_t* amxtui_screen_children(void);
 
 PRIVATE
 bool amxtui_widget_handle_key(amxtui_widget_t* widget, char key);
