@@ -94,6 +94,9 @@ int amxtui_widget_init(amxtui_widget_t* widget,
 
 int amxtui_widget_clean(amxtui_widget_t* widget);
 
+int amxtui_widget_add_widget(amxtui_widget_t* parent,
+                             amxtui_widget_t* child);
+
 int amxtui_widget_redraw(const amxtui_widget_t* widget);
 
 int amxtui_widget_set_pos(amxtui_widget_t* widget,
@@ -101,6 +104,10 @@ int amxtui_widget_set_pos(amxtui_widget_t* widget,
                           amxtui_size_pos_type_t x_type,
                           int32_t y,
                           amxtui_size_pos_type_t y_type);
+
+int amxtui_widget_set_width(amxtui_widget_t* widget,
+                            int32_t width,
+                            amxtui_size_pos_type_t width_type);
 
 int amxtui_widget_set_ctrl(amxtui_widget_t* widget,
                            amxtui_ctrl_t* ctrl);
@@ -121,6 +128,9 @@ int amxtui_widget_set_focus_color(amxtui_widget_t* widget,
 
 int amxtui_widget_set_data_color(amxtui_widget_t* widget,
                                  int32_t color_pair);
+
+int amxtui_widget_set_modal(amxtui_widget_t* widget,
+                            bool modal);
 
 int amxtui_widget_add_button(amxtui_widget_t* widget,
                              const char* button_txt);

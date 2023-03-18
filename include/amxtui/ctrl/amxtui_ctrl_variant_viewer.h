@@ -68,6 +68,8 @@ extern "C"
 
 #include <amxtui/amxtui_types.h>
 
+#define CTRL_SIG_VV_SEL_CHANGED  "vv:sel-changed"
+
 amxc_var_t* amxtui_ctrl_vv_get_data(const amxtui_ctrl_t* ctrl);
 int amxtui_ctrl_vv_set_data(const amxtui_ctrl_t* ctrl,
                             const amxc_var_t* data);

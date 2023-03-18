@@ -98,7 +98,7 @@ static void amxtui_ctrl_fb_expand_node(UNUSED const char* const sig_name,
 
     amxc_string_init(&path, 0);
 
-    amxtui_tree_node_path(node, &path, "/");
+    amxtui_tree_node_path(node, &path, "/", false);
     amxc_string_prepend(&path, "/", 1);
 
     scan_data.fbctrl = fbctrl;
@@ -118,10 +118,10 @@ static void amxtui_ctrl_fb_sel_changed(UNUSED const char* const sig_name,
     amxc_string_t path;
 
     amxc_string_init(&path, 0);
-    amxtui_tree_node_path(node, &path, "/");
+    amxtui_tree_node_path(node, &path, "/", false);
     amxc_string_prepend(&path, "/", 1);
 
-    amxtui_ctrl_emit_text(&fbctrl->ctrl, CTRL_SIG_FB_SEL_CHANGED, amxc_string_get(&path, 0));
+    amxtui_ctrl_trigger_text(&fbctrl->ctrl, CTRL_SIG_FB_SEL_CHANGED, amxc_string_get(&path, 0));
 
     amxc_string_clean(&path);
 }

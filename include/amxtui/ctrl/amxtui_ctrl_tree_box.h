@@ -101,23 +101,34 @@ int amxtui_ctrl_tb_expand_node(amxtui_ctrl_t* ctrl,
 int amxtui_tb_widget_select_node(amxtui_widget_t* widget,
                                  amxtui_tree_node_t* node);
 
+const amxc_var_t* amxtui_tb_widget_get_selected_node(amxtui_widget_t* widget);
+
+int amxtui_tb_widget_get_selected_line(amxtui_widget_t* widget);
+
+int amxtui_tb_widget_get_selected_data_col(amxtui_widget_t* widget);
+
 // tree node functions
 void amxtui_tree_node_clear(amxtui_tree_node_t* node);
+
+bool amxtui_tree_node_has_children(amxtui_tree_node_t* node);
 
 void amxtui_tree_node_set_has_children(amxtui_tree_node_t* node,
                                        bool has_children);
 
 void amxtui_tree_node_path(amxtui_tree_node_t* node,
                            amxc_string_t* path,
-                           const char* sep);
+                           const char* sep,
+                           bool quote);
 
 void amxtui_tree_node_sort(amxtui_tree_node_t* node);
 
 amxtui_tree_node_t* amxtui_tree_node_find(amxtui_tree_node_t* node,
                                           amxc_llist_t* parts);
 
-int amxtui_tree_set_data(amxtui_tree_node_t* node,
-                         amxc_var_t* var);
+int amxtui_tree_node_set_data(amxtui_tree_node_t* node,
+                              amxc_var_t* var);
+
+amxc_var_t* amxtui_tree_node_get_data(amxtui_tree_node_t* node);
 
 #ifdef __cplusplus
 }

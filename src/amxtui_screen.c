@@ -86,11 +86,17 @@ static void amxtui_screen_resize(UNUSED const char* const sig_name,
     resize_term(screen.ws.ws_row, screen.ws.ws_col);
 
     // Refresh windows
+    clear();
     amxtui_screen_redraw();
 }
 
 static bool amxtui_screen_contains_widget(amxtui_widget_t* widget) {
     bool in_screen = false;
+
+    while(amxtui_widget_is_child(widget)) {
+        widget = amxc_container_of(widget->it.llist, amxtui_widget_t, children);
+    }
+
     when_false(amxc_llist_it_is_in_list(&widget->it), exit);
     when_true(widget->it.llist != &screen.windows, exit);
     in_screen = true;
@@ -127,7 +133,8 @@ static bool amxtui_screen_handle_key(amxt_ctrl_key_sequence_t* ctrl_key,
     bool handled = false;
 
     // first pass to screen controller if available
-    if(screen.ctrl != NULL) {
+    if((screen.ctrl != NULL) &&
+       ((screen.focused == NULL) || !screen.focused->attrs.is_modal)) {
         if(ctrl_key != NULL) {
             if(screen.ctrl->handle_ctrl_key != NULL) {
                 handled = screen.ctrl->handle_ctrl_key(NULL, screen.ctrl, ctrl_key->key);
@@ -149,23 +156,25 @@ static bool amxtui_screen_handle_key(amxt_ctrl_key_sequence_t* ctrl_key,
     }
     when_true(handled, exit);
 
-    amxc_llist_for_each(it, &screen.windows) {
-        amxtui_widget_t* widget = amxc_container_of(it, amxtui_widget_t, it);
-        if(widget == screen.focused) {
-            continue;
+    if((screen.focused == NULL) || !screen.focused->attrs.is_modal) {
+        amxc_llist_for_each(it, &screen.windows) {
+            amxtui_widget_t* widget = amxc_container_of(it, amxtui_widget_t, it);
+            if(widget == screen.focused) {
+                continue;
+            }
+            if(ctrl_key != NULL) {
+                handled = amxtui_widget_handle_ctrl_key(widget, ctrl_key->key);
+            } else {
+                handled = amxtui_widget_handle_key(widget, key);
+            }
+            if(handled) {
+                break;
+            }
         }
-        if(ctrl_key != NULL) {
-            handled = amxtui_widget_handle_ctrl_key(widget, ctrl_key->key);
-        } else {
-            handled = amxtui_widget_handle_key(widget, key);
-        }
-        if(handled) {
-            break;
-        }
-    }
-    when_true(handled, exit);
+        when_true(handled, exit);
 
-    amxtui_screen_emit_key(ctrl_key, key);
+        amxtui_screen_emit_key(ctrl_key, key);
+    }
 
 exit:
     amxtui_widget_redraw(screen.focused);
@@ -333,6 +342,12 @@ int amxtui_screen_set_focus(amxtui_widget_t* widget) {
 
     screen.focused->attrs.has_focus = true;
     wbkgdset(screen.focused->window, COLOR_PAIR(screen.focused->color_focus_pair));
+
+    while(amxtui_widget_is_child(widget)) {
+        widget = amxc_container_of(widget->it.llist, amxtui_widget_t, children);
+        widget->attrs.has_focus = true;
+        wbkgdset(widget->window, COLOR_PAIR(widget->color_focus_pair));
+    }
     amxtui_widget_redraw(screen.focused);
 
 exit:

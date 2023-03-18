@@ -78,7 +78,7 @@ static void amxtui_widget_slot_redraw(UNUSED const char* const sig_name,
     amxtui_widget_redraw(widget);
 }
 
-static int amxtui_widget_calculate(UNUSED const amxtui_widget_t* widget,
+static int amxtui_widget_calculate(const amxtui_widget_t* widget,
                                    int full,
                                    int set,
                                    amxtui_size_pos_type_t type,
@@ -110,6 +110,15 @@ static int amxtui_widget_calculate(UNUSED const amxtui_widget_t* widget,
             } else {
                 calculated = (full - (amxtui_widget_height(widget) + 2)) >> 1;
             }
+        }
+        break;
+    case amxtui_maximized:
+        if(direction == direction_horizontal) {
+            int pos_x = amxtui_widget_calculate(widget, full, widget->x, widget->x_type, direction);
+            calculated = full - pos_x;
+        } else {
+            int pos_y = amxtui_widget_calculate(widget, full, widget->y, widget->y_type, direction);
+            calculated = full - pos_y;
         }
         break;
     }
@@ -398,6 +407,17 @@ exit:
     return 0;
 }
 
+int amxtui_widget_add_widget(amxtui_widget_t* parent,
+                             amxtui_widget_t* child) {
+    when_null(parent, exit);
+    when_null(child, exit);
+
+    amxc_llist_append(&parent->children, &child->it);
+
+exit:
+    return 0;
+}
+
 int amxtui_widget_redraw(const amxtui_widget_t* widget) {
     int nlines = 0;
     int ncols = 0;
@@ -405,6 +425,8 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
     int col = 0;
     int parent_width = amxtui_screen_width();
     int parent_height = amxtui_screen_height();
+    int parent_x = 0;
+    int parent_y = 0;
 
     when_null(widget, exit);
 
@@ -417,6 +439,12 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
                                                     children);
         parent_height = amxtui_widget_height(parent);
         parent_width = amxtui_widget_width(parent);
+        parent_x = amxtui_widget_screen_pos_x(parent);
+        parent_y = amxtui_widget_screen_pos_y(parent);
+        if(parent->attrs.has_box) {
+            parent_x++;
+            parent_y++;
+        }
     }
 
     // recalculate width, height, x, and y
@@ -442,7 +470,7 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
                                   direction_horizontal);
 
     wresize(widget->window, nlines, ncols);
-    mvwin(widget->window, line, col);
+    mvwin(widget->window, line + parent_y, col + parent_x);
 
     if(widget->attrs.has_focus) {
         wattron(widget->window, COLOR_PAIR(widget->color_focus_pair));
@@ -487,41 +515,26 @@ int amxtui_widget_set_pos(amxtui_widget_t* widget,
                           amxtui_size_pos_type_t x_type,
                           int32_t y,
                           amxtui_size_pos_type_t y_type) {
-    int line = 0;
-    int col = 0;
-    int parent_width = amxtui_screen_width();
-    int parent_height = amxtui_screen_height();
-    int parent_x = 0;
-    int parent_y = 0;
     when_null(widget, exit);
+    when_true(x_type == amxtui_maximized, exit);
+    when_true(y_type == amxtui_maximized, exit);
 
     widget->x = x;
     widget->y = y;
     widget->x_type = x_type;
     widget->y_type = y_type;
 
-    if(amxtui_widget_is_child(widget)) {
-        amxtui_widget_t* parent = amxc_container_of(widget->it.llist,
-                                                    amxtui_widget_t,
-                                                    children);
-        parent_height = amxtui_widget_height(parent);
-        parent_width = amxtui_widget_width(parent);
-        parent_x = amxtui_widget_screen_pos_x(parent);
-        parent_y = amxtui_widget_screen_pos_y(parent);
-    }
+exit:
+    return 0;
+}
 
-    line = amxtui_widget_calculate(widget,
-                                   parent_height,
-                                   widget->y,
-                                   widget->y_type,
-                                   direction_vertical) + parent_y;
-    col = amxtui_widget_calculate(widget,
-                                  parent_width,
-                                  widget->x,
-                                  widget->x_type,
-                                  direction_horizontal) + parent_x;
+int amxtui_widget_set_width(amxtui_widget_t* widget,
+                            int32_t width,
+                            amxtui_size_pos_type_t width_type) {
+    when_null(widget, exit);
 
-    mvwin(widget->window, line, col);
+    widget->width = width;
+    widget->width_type = width_type;
 
 exit:
     return 0;
@@ -606,6 +619,16 @@ int amxtui_widget_set_ctrl(amxtui_widget_t* widget,
             widget->ctrl_data = widget->ctrl->get_data(widget, widget->ctrl);
         }
     }
+
+exit:
+    return 0;
+}
+
+int amxtui_widget_set_modal(amxtui_widget_t* widget,
+                            bool modal) {
+    when_null(widget, exit);
+
+    widget->attrs.is_modal = modal;
 
 exit:
     return 0;

@@ -62,6 +62,7 @@
 
 #include <amxtui/amxtui.h>
 #include <amxtui/ctrl/amxtui_ctrl_tree_box.h>
+#include <amxtui/ctrl/amxtui_ctrl_input_box.h>
 #include <amxtui/ctrl/amxtui_ctrl_variant_viewer.h>
 
 #define CTRL_NAME        "variant-viewer"
@@ -69,6 +70,7 @@
 typedef struct _amxtui_ctrl_variant_viewer {
     amxc_var_t data;
     amxtui_ctrl_t ctrl;
+    amxtui_widget_t* input_box;
 } amxtui_ctrl_variant_viewer_t;
 
 static void amxtui_vv_build_tree(amxtui_ctrl_t* ctrl,
@@ -97,15 +99,121 @@ static void amxtui_vv_build_tree(amxtui_ctrl_t* ctrl,
     amxc_string_clean(&name);
 }
 
+static void amxtui_ctrl_vv_sel_changed(UNUSED const char* const sig_name,
+                                       const amxc_var_t* const data,
+                                       void* const priv) {
+    amxtui_ctrl_variant_viewer_t* vvctrl = (amxtui_ctrl_variant_viewer_t*) priv;
+    amxtui_tree_node_t* node = amxtui_ctrl_tb_get_node(&vvctrl->ctrl, data);
+    amxc_string_t path;
+
+    amxc_string_init(&path, 0);
+    amxtui_tree_node_path(node, &path, ".", true);
+
+    amxtui_ctrl_trigger_text(&vvctrl->ctrl, CTRL_SIG_VV_SEL_CHANGED, amxc_string_get(&path, 0));
+
+    amxc_string_clean(&path);
+}
+
+static void amxtui_vv_widget_stop_edit(UNUSED const char* const sig_name,
+                                       const amxc_var_t* const data,
+                                       void* const priv) {
+    amxtui_widget_t* widget = (amxtui_widget_t*) priv;
+    amxtui_ctrl_t* ctrl = amxtui_widget_get_ctrl(widget);
+    amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
+    const amxc_var_t* item_index = NULL;
+    amxtui_tree_node_t* node = NULL;
+    amxc_var_t* node_data = NULL;
+    uint32_t data_type = AMXC_VAR_ID_ANY;
+
+    item_index = amxtui_tb_widget_get_selected_node(widget);
+    node = amxtui_ctrl_tb_get_node(ctrl, item_index);
+    node_data = amxtui_tree_node_get_data(node);
+    data_type = amxc_var_type_of(node_data);
+
+    amxc_var_copy(node_data, data);
+    amxc_var_cast(node_data, data_type);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
+
+    amxtui_screen_hide(vvctrl->input_box);
+    amxtui_screen_set_focus(widget);
+
+    amxp_slot_disconnect_all(amxtui_vv_widget_stop_edit);
+
+    amxtui_widget_redraw(widget);
+
+    return;
+}
+
+static void amxtui_vv_widget_start_edit(amxtui_widget_t* widget,
+                                        amxtui_ctrl_variant_viewer_t* vvctrl,
+                                        amxtui_tree_node_t* node) {
+    int line = amxtui_tb_widget_get_selected_line(widget);
+    int col = amxtui_tb_widget_get_selected_data_col(widget);
+    amxc_var_t* data = amxtui_tree_node_get_data(node);
+    char* txt = amxc_var_dyncast(cstring_t, data);
+    amxtui_ctrl_t* ibctrl = amxtui_widget_get_ctrl(vvctrl->input_box);
+
+    amxtui_widget_add_widget(widget, vvctrl->input_box);
+    amxtui_widget_set_width(vvctrl->input_box, 0, amxtui_maximized);
+    amxtui_widget_set_pos(vvctrl->input_box, col, amxtui_absolute, line, amxtui_absolute);
+    amxtui_ctrl_ib_set_text(ibctrl, txt);
+    amxtui_screen_show(vvctrl->input_box);
+    amxtui_screen_set_focus(vvctrl->input_box);
+
+    amxtui_widget_connect(vvctrl->input_box, widget, CTRL_SIG_IB_SELECT, amxtui_vv_widget_stop_edit);
+    free(txt);
+}
+
+static bool amxtui_ctrl_vv_handle_ctrl_key(amxtui_widget_t* widget,
+                                           amxtui_ctrl_t* ctrl,
+                                           uint32_t ctrl_key) {
+    bool handled = false;
+    amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
+    const amxc_var_t* item_index = NULL;
+    amxtui_tree_node_t* node = NULL;
+
+    item_index = amxtui_tb_widget_get_selected_node(widget);
+    node = amxtui_ctrl_tb_get_node(ctrl, item_index);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
+
+    if(!amxtui_tree_node_has_children(node)) {
+        switch(ctrl_key) {
+        case amxt_key_right:
+            amxtui_vv_widget_start_edit(widget, vvctrl, node);
+            break;
+        default:
+            break;
+        }
+    }
+    when_true(handled, exit);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, "tree-box");
+    handled = ctrl->handle_ctrl_key(widget, ctrl, ctrl_key);
+
+exit:
+    return handled;
+}
+
 static int amxtui_ctrl_new_variant_viewer(amxtui_ctrl_t** ctrl) {
     amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
     when_null(ctrl, exit);
 
     vvctrl = (amxtui_ctrl_variant_viewer_t*) calloc(1, sizeof(amxtui_ctrl_variant_viewer_t));
     amxtui_ctrl_inherits(&vvctrl->ctrl, "tree-box");
-    amxc_var_init(&vvctrl->data);
+    vvctrl->ctrl.handle_ctrl_key = amxtui_ctrl_vv_handle_ctrl_key;
 
-    //amxtui_ctrl_add_signal(&fbctrl->ctrl, CTRL_SIG_FB_SEL_CHANGED);
+    amxc_var_init(&vvctrl->data);
+    amxtui_widget_new(&vvctrl->input_box, "input-box", 10, amxtui_absolute, 1, amxtui_absolute);
+    amxtui_widget_set_box(vvctrl->input_box, false);
+    amxtui_widget_set_color(vvctrl->input_box, AMXTUI_COLOR_BLACK_CYAN);
+    amxtui_widget_set_focus_color(vvctrl->input_box, AMXTUI_COLOR_BLACK_CYAN);
+    amxtui_widget_set_modal(vvctrl->input_box, true);
+
+    amxtui_ctrl_add_signal(&vvctrl->ctrl, CTRL_SIG_VV_SEL_CHANGED);
 
     /*
        amxp_slot_connect(&fbctrl->ctrl.base->sigmngr,
@@ -113,12 +221,12 @@ static int amxtui_ctrl_new_variant_viewer(amxtui_ctrl_t** ctrl) {
                       NULL,
                       amxtui_ctrl_fb_expand_node,
                       fbctrl);
-       amxp_slot_connect(&fbctrl->ctrl.base->sigmngr,
+     */
+    amxp_slot_connect(&vvctrl->ctrl.base->sigmngr,
                       CTRL_SIG_TB_SEL_CHANGED,
                       NULL,
-                      amxtui_ctrl_fb_sel_changed,
-                      fbctrl);
-     */
+                      amxtui_ctrl_vv_sel_changed,
+                      vvctrl);
     *ctrl = &vvctrl->ctrl;
 
 exit:
@@ -133,7 +241,7 @@ static int amxtui_ctrl_delete_variant_viewer(amxtui_ctrl_t** ctrl) {
 
     vvctrl = amxc_container_of((*ctrl), amxtui_ctrl_variant_viewer_t, ctrl);
     amxp_slot_disconnect_with_priv(&vvctrl->ctrl.base->sigmngr, NULL, vvctrl);
-
+    amxtui_widget_delete(&vvctrl->input_box);
     amxtui_ctrl_delete(&vvctrl->ctrl.base);
     amxtui_ctrl_clean(&vvctrl->ctrl);
     amxc_var_clean(&vvctrl->data);

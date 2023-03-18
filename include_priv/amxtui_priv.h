@@ -42,6 +42,7 @@ typedef struct _amxtui_widget_attr {
     uint32_t has_focus : 1;
     uint32_t is_visible : 1;
     uint32_t has_box : 1;
+    uint32_t is_modal : 1;
 } amxtui_widget_attr_t;
 
 struct _amxtui_widget {

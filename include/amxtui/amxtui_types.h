@@ -82,6 +82,7 @@ typedef enum _amxtui_size_pos_type {
     amxtui_percentage,
     amxtui_absolute,
     amxtui_alligned,
+    amxtui_maximized,
 } amxtui_size_pos_type_t;
 
 typedef enum _amxtui_alligment {
