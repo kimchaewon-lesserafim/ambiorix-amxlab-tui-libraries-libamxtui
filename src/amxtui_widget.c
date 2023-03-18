@@ -140,9 +140,12 @@ static int amxtui_widget_draw_buttons(const amxtui_widget_t* widget,
         }
 
         index = 0;
-        while(needed_width > cols - 1) {
+        if(needed_width > cols - 3) {
+            // print indicator that more buttons on the left are available
+            mvwprintw(widget->window, lines - 1, 1, "<");
+        }
+        while(needed_width > cols - 3) {
             amxc_string_t* str = amxc_container_of(current, amxc_string_t, it);
-            mvwprintw(widget->window, lines - 1, 1, "<", amxc_string_get(str, 0));
             needed_width -= amxc_string_text_length(str);
             index++;
             current = amxc_llist_it_get_next(current);
@@ -152,7 +155,8 @@ static int amxtui_widget_draw_buttons(const amxtui_widget_t* widget,
     while(current != NULL) {
         amxc_string_t* str = amxc_container_of(current, amxc_string_t, it);
         if(x + (int) amxc_string_text_length(str) > cols - 3) {
-            mvwprintw(widget->window, lines - 1, cols - 1, ">", amxc_string_get(str, 0));
+            // print indicator that more buttons on the right are available
+            mvwprintw(widget->window, lines - 1, cols - 1, ">");
             break;
         }
         if(index == widget->active_button) {
