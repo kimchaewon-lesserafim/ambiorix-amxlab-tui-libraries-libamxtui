@@ -91,21 +91,29 @@ amxtui_tree_node_t* amxtui_ctrl_tb_get_node(amxtui_ctrl_t* ctrl,
 amxtui_tree_node_t* amxtui_ctrl_tb_find_node(amxtui_ctrl_t* ctrl,
                                              amxc_llist_t* parts);
 
-int amxtui_ctrl_tb_collapse_node(amxtui_ctrl_t* ctrl,
-                                 amxtui_tree_node_t* node);
-
-int amxtui_ctrl_tb_expand_node(amxtui_ctrl_t* ctrl,
-                               amxtui_tree_node_t* node);
+/*
+ */
 
 // tree box widget functions
 int amxtui_tb_widget_select_node(amxtui_widget_t* widget,
                                  amxtui_tree_node_t* node);
 
-const amxc_var_t* amxtui_tb_widget_get_selected_node(amxtui_widget_t* widget);
+const amxc_var_t* amxtui_tb_widget_get_selected_node_index(amxtui_widget_t* widget);
+
+amxtui_tree_node_t* amxtui_tb_widget_get_selected_node(amxtui_widget_t* widget);
 
 int amxtui_tb_widget_get_selected_line(amxtui_widget_t* widget);
 
 int amxtui_tb_widget_get_selected_data_col(amxtui_widget_t* widget);
+
+bool amxtui_tb_widget_node_is_collapsed(const amxtui_widget_t* widget,
+                                        amxtui_tree_node_t* node);
+
+int amxtui_tb_widget_collapse_node(amxtui_widget_t* widget,
+                                   amxtui_tree_node_t* node);
+
+int amxtui_tb_widget_expand_node(amxtui_widget_t* widget,
+                                 amxtui_tree_node_t* node);
 
 // tree node functions
 void amxtui_tree_node_clear(amxtui_tree_node_t* node);

@@ -63,8 +63,9 @@
 
 #define CTRL_NAME        "tree-box"
 
-#define WD_SELECTED_LINE "line"
-#define WD_SELECTED_ITEM "selected"
+#define WD_SELECTED_LINE  "line"
+#define WD_SELECTED_ITEM  "selected"
+#define WD_EXPANDED_ITEMS "expanded"
 
 #define NODE_IDENT  2
 
@@ -75,7 +76,7 @@ struct _amxtui_tree_node {
     amxtui_tree_node_t* parent;     // the parent node
     uint32_t index;                 // index in parent array
     amxc_string_t txt;              // display text
-    bool collapsed;                 // node is collapsed
+    //bool collapsed;                 // node is collapsed
     bool has_children;              // used for lazy loading
     amxc_var_t* data;               // node specific data - not displayed
     amxc_array_t nodes;             // array child nodes
@@ -122,13 +123,14 @@ static int amxtui_tree_get_level(amxtui_tree_node_t* node) {
     return level;
 }
 
-static amxtui_tree_node_t* amxtui_tree_get_next(amxtui_tree_node_t* node) {
+static amxtui_tree_node_t* amxtui_tree_get_next(amxtui_tree_node_t* node,
+                                                const amxtui_widget_t* widget) {
     uint32_t index = 0;
     amxtui_tree_node_t* current = NULL;
 
     // if node has child nodes and is not collapsed go into the node
     if(!amxc_array_is_empty(&node->nodes)) {
-        if(node->collapsed) {
+        if(amxtui_tb_widget_node_is_collapsed(widget, node)) {
             // collapsed stay at the same level - next index
             index = node->index + 1;
         } else {
@@ -158,7 +160,8 @@ exit:
     return node;
 }
 
-static amxtui_tree_node_t* amxtui_tree_get_prev(amxtui_tree_node_t* node) {
+static amxtui_tree_node_t* amxtui_tree_get_prev(amxtui_tree_node_t* node,
+                                                const amxtui_widget_t* widget) {
     uint32_t index = node->index;
 
     if(index == 0) {
@@ -169,7 +172,8 @@ static amxtui_tree_node_t* amxtui_tree_get_prev(amxtui_tree_node_t* node) {
     } else {
         index--;
         node = NODE_AT(&node->parent->nodes, index);
-        while(!amxc_array_is_empty(&node->nodes) && !node->collapsed) {
+        while(!amxc_array_is_empty(&node->nodes) &&
+              !amxtui_tb_widget_node_is_collapsed(widget, node)) {
             // not collapsed go to next level - index = nr items
             index = amxc_array_size(&node->nodes) - 1;
             node = NODE_AT(&node->nodes, index);
@@ -208,18 +212,24 @@ static int amxtui_tree_node_cmp(amxc_array_it_t* it1, amxc_array_it_t* it2) {
 }
 
 static int amxtui_tree_node_collapse(amxtui_ctrl_t* ctrl,
+                                     amxtui_widget_t* widget,
                                      amxtui_tree_node_t* node,
                                      bool collapse) {
     amxtui_ctrl_tree_box_t* tbctrl = NULL;
     amxc_var_t node_index;
+    amxc_string_t key;
     int rv = -1;
+    amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
+    amxc_var_t* expanded_items = GET_ARG(widget_data, WD_EXPANDED_ITEMS);
 
+    amxc_string_init(&key, 0);
     amxc_var_init(&node_index);
     amxc_var_set_type(&node_index, AMXC_VAR_ID_LIST);
 
+
     when_null(ctrl, exit);
     when_null(node, exit);
-    when_true(node->collapsed == collapse, exit);
+    when_true(amxtui_tb_widget_node_is_collapsed(widget, node) == collapse, exit);
     when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
@@ -227,7 +237,15 @@ static int amxtui_tree_node_collapse(amxtui_ctrl_t* ctrl,
     when_false(amxtui_node_in_tree(&tbctrl->top, node), exit);
 
     amxtui_tree_build_index(node, &node_index);
-    node->collapsed = collapse;
+
+    amxc_string_setf(&key, "%p", (void*) node);
+    if(collapse) {
+        amxc_var_t* expanded = GET_ARG(expanded_items, amxc_string_get(&key, 0));
+        amxc_var_delete(&expanded);
+    } else {
+        amxc_var_add_key(bool, expanded_items, amxc_string_get(&key, 0), true);
+    }
+    //node->collapsed = collapse;
     amxtui_ctrl_trigger_data(&tbctrl->ctrl,
                              collapse? CTRL_SIG_TB_COLLAPSE:CTRL_SIG_TB_EXPAND,
                              &node_index);
@@ -235,6 +253,7 @@ static int amxtui_tree_node_collapse(amxtui_ctrl_t* ctrl,
     rv = 0;
 
 exit:
+    amxc_string_clean(&key);
     amxc_var_clean(&node_index);
     return rv;
 }
@@ -249,7 +268,7 @@ static int amxtui_tree_decoration(const amxtui_widget_t* widget,
     amxc_string_init(&txt, 10);
 
     if(!amxc_array_is_empty(&node->nodes) || node->has_children) {
-        if(node->collapsed) {
+        if(amxtui_tb_widget_node_is_collapsed(widget, node)) {
             amxc_string_set(&txt, "+");
         } else {
             amxc_string_set(&txt, "-");
@@ -268,15 +287,20 @@ static void amxtui_tree_data(const amxtui_widget_t* widget,
                              amxtui_tree_node_t* node,
                              int line,
                              int col) {
-    char* data_txt = amxc_var_dyncast(cstring_t, node->data);
+    char* data_txt = NULL;
     amxtui_print_type_t type = amxtui_print_data;
     amxc_string_t tmp;
     amxc_string_init(&tmp, 0);
 
+    when_null(node->data, exit);
+
+    data_txt = amxc_var_dyncast(cstring_t, node->data);
     amxc_string_set(&tmp, ":");
     amxtui_widget_print_at(widget, line, col, type, &tmp, 0);
     amxc_string_set(&tmp, data_txt);
     amxtui_widget_print_at(widget, line, col + 3, type, &tmp, 0);
+
+exit:
     free(data_txt);
     amxc_string_clean(&tmp);
 }
@@ -339,7 +363,7 @@ static int amxtui_tree_show(const amxtui_widget_t* widget,
 
         line++;
         current = node;
-        node = amxtui_tree_get_next(current);
+        node = amxtui_tree_get_next(current, widget);
         if(node == current) {
             break;
         }
@@ -374,7 +398,7 @@ static void amxtui_ctrl_tb_show(const amxtui_widget_t* widget,
         line = height - 1;
     }
     while(line > 0) {
-        top = amxtui_tree_get_prev(top);
+        top = amxtui_tree_get_prev(top, widget);
         line--;
     }
     when_null(top, exit);
@@ -411,11 +435,11 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
     case amxt_key_left:
         if(selected_node->parent->parent != NULL) {
             selected_node = selected_node->parent;
-            amxtui_tree_node_collapse(ctrl, selected_node, true);
+            amxtui_tree_node_collapse(ctrl, widget, selected_node, true);
         }
         break;
     case amxt_key_right:
-        amxtui_tree_node_collapse(ctrl, selected_node, false);
+        amxtui_tree_node_collapse(ctrl, widget, selected_node, false);
         if(!amxc_array_is_empty(&selected_node->nodes)) {
             selected_node = NODE_AT(&selected_node->nodes, 0);
             line++;
@@ -429,16 +453,16 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
         amxtui_tree_node_t* tmp = selected_node;
         selected_node = NODE(amxc_array_get_last(&tbctrl->top.nodes));
         line = amxtui_widget_height(widget) - 1;
-        selected_node = amxtui_tree_get_next(tmp);
+        selected_node = amxtui_tree_get_next(tmp, widget);
         while(selected_node != tmp) {
             tmp = selected_node;
-            selected_node = amxtui_tree_get_next(tmp);
+            selected_node = amxtui_tree_get_next(tmp, widget);
         }
     }
     break;
     case amxt_key_down: {
         amxtui_tree_node_t* tmp = selected_node;
-        selected_node = amxtui_tree_get_next(tmp);
+        selected_node = amxtui_tree_get_next(tmp, widget);
         if(tmp != selected_node) {
             line++;
         }
@@ -446,7 +470,7 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
     break;
     case amxt_key_up: {
         amxtui_tree_node_t* tmp = selected_node;
-        selected_node = amxtui_tree_get_prev(tmp);
+        selected_node = amxtui_tree_get_prev(tmp, widget);
         if(tmp != selected_node) {
             line--;
         }
@@ -455,22 +479,22 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
     case amxt_key_page_down: {
         int nlines = amxtui_widget_height(widget) - 1;
         amxtui_tree_node_t* tmp = selected_node;
-        selected_node = amxtui_tree_get_next(tmp);
+        selected_node = amxtui_tree_get_next(tmp, widget);
         while(nlines > 0 && selected_node != tmp) {
             nlines--;
             tmp = selected_node;
-            selected_node = amxtui_tree_get_next(tmp);
+            selected_node = amxtui_tree_get_next(tmp, widget);
         }
     }
     break;
     case amxt_key_page_up: {
         int nlines = amxtui_widget_height(widget) - 1;
         amxtui_tree_node_t* tmp = selected_node;
-        selected_node = amxtui_tree_get_prev(tmp);
+        selected_node = amxtui_tree_get_prev(tmp, widget);
         while(nlines > 0 && selected_node != tmp) {
             nlines--;
             tmp = selected_node;
-            selected_node = amxtui_tree_get_prev(tmp);
+            selected_node = amxtui_tree_get_prev(tmp, widget);
         }
     }
     break;
@@ -508,17 +532,9 @@ static bool amxtui_ctrl_tb_handle_key(amxtui_widget_t* widget,
     selected_node = amxtui_tree_get_node(&tbctrl->top.nodes, 0, selected_item);
 
     if(key == ' ') {
-        selected_node->collapsed = selected_node->collapsed? false:true;
-        if(selected_node->collapsed) {
-            amxtui_ctrl_trigger_data(&tbctrl->ctrl,
-                                     CTRL_SIG_TB_COLLAPSE,
-                                     selected_item);
-        } else {
-            amxtui_ctrl_trigger_data(&tbctrl->ctrl,
-                                     CTRL_SIG_TB_EXPAND,
-                                     selected_item);
-        }
-        amxtui_ctrl_trigger_data(&tbctrl->ctrl, CTRL_SIG_REDRAW, NULL);
+        bool collapsed = amxtui_tb_widget_node_is_collapsed(widget, selected_node);
+        collapsed = collapsed? false:true;
+        amxtui_tree_node_collapse(ctrl, widget, selected_node, collapsed);
         handled = true;
     }
 
@@ -535,6 +551,8 @@ static amxc_var_t* amxtui_ctrl_tb_get_data(UNUSED const amxtui_widget_t* widget,
     selected = amxc_var_add_key(amxc_llist_t, widget_data, WD_SELECTED_ITEM, 0);
     amxc_var_add(uint32_t, selected, 0);
     amxc_var_add_key(int32_t, widget_data, WD_SELECTED_LINE, 0);
+    amxc_var_add_key(amxc_htable_t, widget_data, WD_EXPANDED_ITEMS, 0);
+
     return widget_data;
 }
 
@@ -600,7 +618,6 @@ amxtui_tree_node_t* amxtui_ctrl_tb_add_node(amxtui_ctrl_t* ctrl,
     tbctrl = amxc_container_of(ctrl, amxtui_ctrl_tree_box_t, ctrl);
     node = (amxtui_tree_node_t*) calloc(1, sizeof(amxtui_tree_node_t));
     amxc_array_init(&node->nodes, 5);
-    node->collapsed = true;
     amxc_string_init(&node->txt, 0);
     amxc_string_set(&node->txt, txt);
     node->data = data;
@@ -683,16 +700,6 @@ exit:
     return node;
 }
 
-int amxtui_ctrl_tb_collapse_node(amxtui_ctrl_t* ctrl,
-                                 amxtui_tree_node_t* node) {
-    return amxtui_tree_node_collapse(ctrl, node, true);
-}
-
-int amxtui_ctrl_tb_expand_node(amxtui_ctrl_t* ctrl,
-                               amxtui_tree_node_t* node) {
-    return amxtui_tree_node_collapse(ctrl, node, false);
-}
-
 int amxtui_tb_widget_select_node(amxtui_widget_t* widget,
                                  amxtui_tree_node_t* node) {
     int rv = -1;
@@ -725,7 +732,18 @@ exit:
     return rv;
 }
 
-const amxc_var_t* amxtui_tb_widget_get_selected_node(amxtui_widget_t* widget) {
+const amxc_var_t* amxtui_tb_widget_get_selected_node_index(amxtui_widget_t* widget) {
+    amxc_var_t* item_index = NULL;
+
+    // fetch widget data
+    amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
+    item_index = GET_ARG(widget_data, WD_SELECTED_ITEM);
+
+    return item_index;
+}
+
+amxtui_tree_node_t* amxtui_tb_widget_get_selected_node(amxtui_widget_t* widget) {
+    amxtui_tree_node_t* node = NULL;
     amxc_var_t* item_index = NULL;
     amxtui_ctrl_t* ctrl = NULL;
 
@@ -736,9 +754,11 @@ const amxc_var_t* amxtui_tb_widget_get_selected_node(amxtui_widget_t* widget) {
     when_null(widget, exit);
     ctrl = amxtui_widget_get_ctrl(widget);
     when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+    node = amxtui_ctrl_tb_get_node(ctrl, item_index);
 
 exit:
-    return item_index;
+    return node;
+
 }
 
 int amxtui_tb_widget_get_selected_line(amxtui_widget_t* widget) {
@@ -779,6 +799,58 @@ int amxtui_tb_widget_get_selected_data_col(amxtui_widget_t* widget) {
 
 exit:
     return col;
+}
+
+bool amxtui_tb_widget_node_is_collapsed(const amxtui_widget_t* widget,
+                                        amxtui_tree_node_t* node) {
+    bool collapsed = true;
+    amxc_string_t key;
+
+    // fetch widget data
+    amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
+    amxc_var_t* expanded_items = GET_ARG(widget_data, WD_EXPANDED_ITEMS);
+
+    when_null(widget, exit);
+    when_null(node, exit);
+
+    amxc_string_init(&key, 0);
+    amxc_string_setf(&key, "%p", (void*) node);
+
+    if(GET_ARG(expanded_items, amxc_string_get(&key, 0))) {
+        collapsed = false;
+    }
+
+exit:
+    amxc_string_clean(&key);
+    return collapsed;
+}
+
+int amxtui_tb_widget_collapse_node(amxtui_widget_t* widget,
+                                   amxtui_tree_node_t* node) {
+    amxtui_ctrl_t* ctrl = NULL;
+    int rv = -1;
+
+    ctrl = amxtui_widget_get_ctrl(widget);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+
+    rv = amxtui_tree_node_collapse(ctrl, widget, node, true);
+
+exit:
+    return rv;
+}
+
+int amxtui_tb_widget_expand_node(amxtui_widget_t* widget,
+                                 amxtui_tree_node_t* node) {
+    amxtui_ctrl_t* ctrl = NULL;
+    int rv = -1;
+
+    ctrl = amxtui_widget_get_ctrl(widget);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+
+    rv = amxtui_tree_node_collapse(ctrl, widget, node, false);
+
+exit:
+    return rv;
 }
 
 void amxtui_tree_node_clear(amxtui_tree_node_t* node) {

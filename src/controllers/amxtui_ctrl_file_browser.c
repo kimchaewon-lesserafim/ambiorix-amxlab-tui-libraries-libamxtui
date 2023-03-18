@@ -256,7 +256,7 @@ int amxtui_fb_widget_select(amxtui_widget_t* widget,
     selected = amxtui_ctrl_tb_find_node(ctrl, &parts);
     if(selected != NULL) {
         if(path[amxc_string_text_length(&str_path) - 1] == '/') {
-            amxtui_ctrl_tb_expand_node(ctrl, selected);
+            amxtui_tb_widget_expand_node(widget, selected);
         }
         amxtui_tb_widget_select_node(widget, selected);
     }

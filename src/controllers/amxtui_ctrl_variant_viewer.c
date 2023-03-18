@@ -120,15 +120,13 @@ static void amxtui_vv_widget_stop_edit(UNUSED const char* const sig_name,
     amxtui_widget_t* widget = (amxtui_widget_t*) priv;
     amxtui_ctrl_t* ctrl = amxtui_widget_get_ctrl(widget);
     amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
-    const amxc_var_t* item_index = NULL;
     amxtui_tree_node_t* node = NULL;
     amxc_var_t* node_data = NULL;
     amxc_var_t tmp;
     uint32_t data_type = AMXC_VAR_ID_ANY;
 
     amxc_var_init(&tmp);
-    item_index = amxtui_tb_widget_get_selected_node(widget);
-    node = amxtui_ctrl_tb_get_node(ctrl, item_index);
+    node = amxtui_tb_widget_get_selected_node(widget);
     node_data = amxtui_tree_node_get_data(node);
     data_type = amxc_var_type_of(node_data);
 
@@ -178,11 +176,9 @@ static bool amxtui_ctrl_vv_handle_ctrl_key(amxtui_widget_t* widget,
                                            uint32_t ctrl_key) {
     bool handled = false;
     amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
-    const amxc_var_t* item_index = NULL;
     amxtui_tree_node_t* node = NULL;
 
-    item_index = amxtui_tb_widget_get_selected_node(widget);
-    node = amxtui_ctrl_tb_get_node(ctrl, item_index);
+    node = amxtui_tb_widget_get_selected_node(widget);
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
