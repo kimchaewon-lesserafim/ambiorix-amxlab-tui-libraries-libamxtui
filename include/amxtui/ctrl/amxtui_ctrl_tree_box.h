@@ -91,9 +91,6 @@ amxtui_tree_node_t* amxtui_ctrl_tb_get_node(amxtui_ctrl_t* ctrl,
 amxtui_tree_node_t* amxtui_ctrl_tb_find_node(amxtui_ctrl_t* ctrl,
                                              amxc_llist_t* parts);
 
-/*
- */
-
 // tree box widget functions
 int amxtui_tb_widget_select_node(amxtui_widget_t* widget,
                                  amxtui_tree_node_t* node);

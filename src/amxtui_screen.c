@@ -66,6 +66,7 @@
 #include <sys/ioctl.h>
 
 #include <amxtui/amxtui.h>
+#include <amxtui/ctrl/amxtui_ctrl_message_box.h>
 #include "amxtui_priv.h"
 
 typedef struct _amxtui_screen {
@@ -74,6 +75,7 @@ typedef struct _amxtui_screen {
     struct winsize ws;
     amxtui_widget_t* focused;
     amxtui_ctrl_t* ctrl;
+    amxtui_widget_t* restore;
 } amxtui_screen_t;
 
 static amxtui_screen_t screen;
@@ -181,6 +183,45 @@ exit:
     return handled;
 }
 
+static void amxtui_screen_mb_resize(UNUSED const char* const sig_name,
+                                    UNUSED const amxc_var_t* const data,
+                                    void* const priv) {
+    amxtui_widget_t* message_box = (amxtui_widget_t*) priv;
+    amxtui_ctrl_t* ctrl = NULL;
+    int max_width = 0;
+
+    ctrl = amxtui_widget_get_ctrl(message_box);
+    max_width = amxtui_widget_width(message_box);
+    amxtui_widget_set_height(message_box,
+                             amxtui_ctrl_mb_lines_needed(ctrl, max_width) + 2,
+                             amxtui_absolute);
+    amxtui_widget_redraw(message_box);
+}
+
+static void amxtui_screen_close_mb(UNUSED const char* const sig_name,
+                                   UNUSED const amxc_var_t* const data,
+                                   void* const priv) {
+    amxtui_widget_t* mb = (amxtui_widget_t*) priv;
+    amxtui_widget_t* parent_widget = NULL;
+
+    if(amxtui_widget_is_child(mb)) {
+        parent_widget = amxc_container_of(mb->it.llist, amxtui_widget_t, children);
+    }
+
+    amxp_slot_disconnect_all(amxtui_screen_mb_resize);
+
+    if(parent_widget == NULL) {
+        amxtui_screen_set_focus(screen.restore);
+        screen.restore = NULL;
+        amxtui_widget_delete(&mb);
+        amxtui_screen_redraw();
+    } else {
+        amxtui_screen_set_focus(parent_widget);
+        amxtui_widget_delete(&mb);
+        amxtui_widget_redraw(parent_widget);
+    }
+}
+
 void amxtui_screen_disconnect_widget(amxtui_widget_t* widget) {
     amxc_llist_for_each(it, &screen.windows) {
         amxtui_widget_t* w = amxc_container_of(it, amxtui_widget_t, it);
@@ -207,6 +248,9 @@ int amxtui_screen_init(void) {
     init_pair(5, COLOR_YELLOW, COLOR_BLACK);
     init_pair(6, COLOR_BLACK, COLOR_WHITE);
     init_pair(7, COLOR_BLACK, COLOR_CYAN);
+    init_pair(8, COLOR_RED, COLOR_CYAN);
+    init_pair(9, COLOR_GREEN, COLOR_CYAN);
+    init_pair(10, COLOR_BLUE, COLOR_CYAN);
 
     keypad(stdscr, TRUE);
 
@@ -352,4 +396,71 @@ int amxtui_screen_set_focus(amxtui_widget_t* widget) {
 
 exit:
     return 0;
+}
+
+int amxtui_screen_show_message(const char* message,
+                               amxtui_widget_t* parent,
+                               amxtui_message_type_t type) {
+    int rv = -1;
+    amxtui_widget_t* message_box = NULL;
+    amxtui_ctrl_t* ctrl = NULL;
+    int max_width = 0;
+
+    when_str_empty(message, exit);
+
+    amxtui_widget_new(&message_box,
+                      "message-box",
+                      50,
+                      amxtui_percentage,
+                      3,
+                      amxtui_absolute);
+
+
+    ctrl = amxtui_widget_get_ctrl(message_box);
+    amxtui_ctrl_mb_set_message(ctrl, message);
+    if(parent != NULL) {
+        amxtui_widget_add_widget(parent, message_box);
+    } else {
+        amxtui_screen_add_widget(message_box);
+        screen.restore = screen.focused;
+    }
+    max_width = amxtui_widget_width(message_box);
+    amxtui_widget_set_height(message_box,
+                             amxtui_ctrl_mb_lines_needed(ctrl, max_width) + 2,
+                             amxtui_absolute);
+    amxtui_widget_set_modal(message_box, true);
+
+    switch(type) {
+    case amxtui_message_normal:
+        amxtui_widget_set_color(message_box, AMXTUI_COLOR_GREEN_CYAN);
+        amxtui_widget_set_focus_color(message_box, AMXTUI_COLOR_GREEN_CYAN);
+        amxtui_widget_set_title(message_box, "Info");
+        break;
+    case amxtui_message_warning:
+        amxtui_widget_set_color(message_box, AMXTUI_COLOR_BLUE_CYAN);
+        amxtui_widget_set_focus_color(message_box, AMXTUI_COLOR_BLUE_CYAN);
+        amxtui_widget_set_title(message_box, "Warning");
+        break;
+    case amxtui_message_error:
+        amxtui_widget_set_color(message_box, AMXTUI_COLOR_RED_CYAN);
+        amxtui_widget_set_focus_color(message_box, AMXTUI_COLOR_RED_CYAN);
+        amxtui_widget_set_title(message_box, "Error");
+        break;
+    }
+    amxtui_widget_set_pos(message_box,
+                          amxtui_allign_center,
+                          amxtui_alligned,
+                          amxtui_allign_center,
+                          amxtui_alligned);
+
+    amxtui_screen_set_focus(message_box);
+
+    amxtui_widget_connect(message_box, message_box, CTRL_SIG_MB_CLOSE, amxtui_screen_close_mb);
+    amxp_slot_connect(NULL,
+                      strsignal(SIGWINCH),
+                      NULL,
+                      amxtui_screen_mb_resize,
+                      message_box);
+exit:
+    return rv;
 }

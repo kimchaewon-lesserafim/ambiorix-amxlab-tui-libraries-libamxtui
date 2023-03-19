@@ -130,23 +130,28 @@ static void amxtui_vv_widget_stop_edit(UNUSED const char* const sig_name,
     node_data = amxtui_tree_node_get_data(node);
     data_type = amxc_var_type_of(node_data);
 
-    amxc_var_copy(&tmp, data);
-    if(amxc_var_cast(&tmp, data_type) != 0) {
-        // TODO : error message invalid value
-    } else {
-        amxtui_tree_node_set_data(node, &tmp);
-    }
-
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
 
     amxtui_screen_hide(vvctrl->input_box);
     amxtui_screen_set_focus(widget);
-
     amxp_slot_disconnect_all(amxtui_vv_widget_stop_edit);
+
+    amxc_var_copy(&tmp, data);
+    if(amxc_var_cast(&tmp, data_type) != 0) {
+        amxc_string_t msg;
+        amxc_string_init(&msg, 0);
+        amxc_string_setf(&msg, "Invalid value - Can not convert to %s", amxc_var_type_name_of(node_data));
+        amxtui_screen_show_message(amxc_string_get(&msg, 0), widget, amxtui_message_error);
+        amxc_string_clean(&msg);
+        goto exit;
+    } else {
+        amxc_var_move(node_data, &tmp);
+    }
 
     amxtui_widget_redraw(widget);
 
+exit:
     amxc_var_clean(&tmp);
     return;
 }

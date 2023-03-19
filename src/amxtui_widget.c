@@ -63,6 +63,8 @@
 #endif
 
 #include <amxtui/amxtui.h>
+#include <amxtui/ctrl/amxtui_ctrl_message_box.h>
+
 #include "amxtui_priv.h"
 
 typedef enum _direction {
@@ -246,16 +248,16 @@ bool amxtui_widget_handle_ctrl_key(amxtui_widget_t* widget,
         }
     }
 
-    if((widget->ctrl != NULL) && (widget->ctrl->handle_ctrl_key != NULL)) {
-        handled = widget->ctrl->handle_ctrl_key(widget, widget->ctrl, ctrl_key);
-    }
-
     amxc_llist_for_each(it, &widget->children) {
         amxtui_widget_t* child = amxc_container_of(it, amxtui_widget_t, it);
         handled = amxtui_widget_handle_ctrl_key(child, ctrl_key);
         if(handled) {
             break;
         }
+    }
+
+    if((widget->ctrl != NULL) && (widget->ctrl->handle_ctrl_key != NULL)) {
+        handled = widget->ctrl->handle_ctrl_key(widget, widget->ctrl, ctrl_key);
     }
 
 exit:
@@ -430,8 +432,8 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
 
     when_null(widget, exit);
 
-    werase(widget->window);
     when_false(widget->attrs.is_visible, exit);
+    werase(widget->window);
 
     if(amxtui_widget_is_child(widget)) {
         amxtui_widget_t* parent = amxc_container_of(widget->it.llist,
@@ -535,6 +537,18 @@ int amxtui_widget_set_width(amxtui_widget_t* widget,
 
     widget->width = width;
     widget->width_type = width_type;
+
+exit:
+    return 0;
+}
+
+int amxtui_widget_set_height(amxtui_widget_t* widget,
+                             int32_t height,
+                             amxtui_size_pos_type_t height_type) {
+    when_null(widget, exit);
+
+    widget->height = height;
+    widget->height_type = height_type;
 
 exit:
     return 0;
@@ -707,10 +721,10 @@ int amxtui_widget_print_at(const amxtui_widget_t* widget,
         offset = 1;
     }
 
+    col += offset;
+
     when_true(line >= nlines, exit);
     when_true(col >= ncols, exit);
-
-    col += offset;
 
     print_txt = amxc_string_dup(txt, str_offset, ncols - col);
 
@@ -768,18 +782,17 @@ int amxtui_widget_print(const amxtui_widget_t* widget,
         col = 0;
         break;
     case amxtui_allign_right:
-        col = ncols - amxc_string_text_length(txt);
+        col = ncols - (amxc_string_text_length(txt) - str_offset);
         if(col <= 0) {
             col = 0;
         }
         break;
     case amxtui_allign_center:
-        col = ncols - amxc_string_text_length(txt);
+        col = ncols - (amxc_string_text_length(txt) - str_offset);
         if(col <= 0) {
             col = 0;
         } else {
             col >>= 1;
-            col--;
         }
         break;
     default:

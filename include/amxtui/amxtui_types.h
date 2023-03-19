@@ -100,6 +100,12 @@ typedef enum _amxtui_print_type {
     amxtui_print_data,
 } amxtui_print_type_t;
 
+typedef enum _amxtui_message_type {
+    amxtui_message_normal,
+    amxtui_message_warning,
+    amxtui_message_error,
+} amxtui_message_type_t;
+
 typedef bool (* amxtui_ctrl_key_fn_t) (amxtui_widget_t* widget,
                                        amxtui_ctrl_t* ctrl,
                                        uint32_t ctrl_key);

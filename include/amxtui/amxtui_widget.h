@@ -75,6 +75,9 @@ extern "C"
 #define AMXTUI_COLOR_YELLOW_BLACK   5
 #define AMXTUI_COLOR_BLACK_WHITE    6
 #define AMXTUI_COLOR_BLACK_CYAN     7
+#define AMXTUI_COLOR_RED_CYAN       8
+#define AMXTUI_COLOR_GREEN_CYAN     9
+#define AMXTUI_COLOR_BLUE_CYAN      10
 
 int amxtui_widget_new(amxtui_widget_t** widget,
                       const char* ctrl_type,
@@ -108,6 +111,10 @@ int amxtui_widget_set_pos(amxtui_widget_t* widget,
 int amxtui_widget_set_width(amxtui_widget_t* widget,
                             int32_t width,
                             amxtui_size_pos_type_t width_type);
+
+int amxtui_widget_set_height(amxtui_widget_t* widget,
+                             int32_t height,
+                             amxtui_size_pos_type_t height_type);
 
 int amxtui_widget_set_ctrl(amxtui_widget_t* widget,
                            amxtui_ctrl_t* ctrl);
