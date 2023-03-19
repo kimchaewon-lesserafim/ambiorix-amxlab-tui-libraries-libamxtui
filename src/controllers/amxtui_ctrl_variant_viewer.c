@@ -73,6 +73,10 @@ typedef struct _amxtui_ctrl_variant_viewer {
     amxtui_widget_t* input_box;
 } amxtui_ctrl_variant_viewer_t;
 
+static void amxtui_vv_widget_cancel_edit(const char* const sig_name,
+                                         const amxc_var_t* const data,
+                                         void* const priv);
+
 static void amxtui_vv_build_tree(amxtui_ctrl_t* ctrl,
                                  amxtui_tree_node_t* node,
                                  amxc_var_t* data) {
@@ -136,6 +140,7 @@ static void amxtui_vv_widget_stop_edit(UNUSED const char* const sig_name,
     amxtui_screen_hide(vvctrl->input_box);
     amxtui_screen_set_focus(widget);
     amxp_slot_disconnect_all(amxtui_vv_widget_stop_edit);
+    amxp_slot_disconnect_all(amxtui_vv_widget_cancel_edit);
 
     amxc_var_copy(&tmp, data);
     if(amxc_var_cast(&tmp, data_type) != 0) {
@@ -156,6 +161,24 @@ exit:
     return;
 }
 
+static void amxtui_vv_widget_cancel_edit(UNUSED const char* const sig_name,
+                                         UNUSED const amxc_var_t* const data,
+                                         void* const priv) {
+    amxtui_widget_t* widget = (amxtui_widget_t*) priv;
+    amxtui_ctrl_t* ctrl = amxtui_widget_get_ctrl(widget);
+    amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
+
+    amxtui_screen_hide(vvctrl->input_box);
+    amxtui_screen_set_focus(widget);
+    amxp_slot_disconnect_all(amxtui_vv_widget_stop_edit);
+    amxp_slot_disconnect_all(amxtui_vv_widget_cancel_edit);
+
+    amxtui_widget_redraw(widget);
+}
+
 static void amxtui_vv_widget_start_edit(amxtui_widget_t* widget,
                                         amxtui_ctrl_variant_viewer_t* vvctrl,
                                         amxtui_tree_node_t* node) {
@@ -173,6 +196,7 @@ static void amxtui_vv_widget_start_edit(amxtui_widget_t* widget,
     amxtui_screen_set_focus(vvctrl->input_box);
 
     amxtui_widget_connect(vvctrl->input_box, widget, CTRL_SIG_IB_SELECT, amxtui_vv_widget_stop_edit);
+    amxtui_widget_connect(vvctrl->input_box, widget, CTRL_SIG_IB_CANCEL, amxtui_vv_widget_cancel_edit);
     free(txt);
 }
 
@@ -330,7 +354,8 @@ int amxtui_vv_widget_select(amxtui_widget_t* widget,
     when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
 
     amxc_string_set(&p, path);
-    if(p.buffer[amxc_string_text_length(&p) - 1] != '\'') {
+    if((p.buffer[amxc_string_text_length(&p) - 1] != '\'') &&
+       (p.buffer[amxc_string_text_length(&p) - 1] != '.')) {
         amxc_string_append(&p, "'", 1);
     }
     rv = amxtui_tb_widget_select_path(widget, p.buffer, '.');

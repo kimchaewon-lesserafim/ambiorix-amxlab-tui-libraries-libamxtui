@@ -219,7 +219,11 @@ static bool amxtui_ctrl_ib_handle_key(amxtui_widget_t* widget,
     ibctrl = amxc_container_of(ctrl, amxtui_ctrl_input_box_t, ctrl);
     txt[0] = key;
 
-    if(isprint(key)) {
+    if(key == 0x1b) {
+        amxtui_ctrl_emit_data(&ibctrl->ctrl, CTRL_SIG_IB_CANCEL, NULL);
+        amxt_il_reset(&ibctrl->il);
+        handled = true;
+    } else if(isprint(key)) {
         amxt_il_set_cursor_pos(&ibctrl->il, GET_INT32(cursor_pos, NULL));
         amxt_il_insert_block(&ibctrl->il, txt, 1);
         if(GET_INT32(cursor_pos, NULL) != -1) {
@@ -266,6 +270,7 @@ static int amxtui_ctrl_new_input_box(amxtui_ctrl_t** ctrl) {
 
     amxtui_ctrl_add_signal(&ibctrl->ctrl, CTRL_SIG_IB_UPDATE);
     amxtui_ctrl_add_signal(&ibctrl->ctrl, CTRL_SIG_IB_SELECT);
+    amxtui_ctrl_add_signal(&ibctrl->ctrl, CTRL_SIG_IB_CANCEL);
 
     *ctrl = &ibctrl->ctrl;
 

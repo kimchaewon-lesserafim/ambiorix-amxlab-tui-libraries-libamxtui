@@ -72,6 +72,7 @@ extern "C"
 
 #define CTRL_SIG_IB_UPDATE "ib:update"
 #define CTRL_SIG_IB_SELECT "ib:select"
+#define CTRL_SIG_IB_CANCEL "ib:cancel"
 
 int amxtui_ctrl_ib_set_text(amxtui_ctrl_t* ctrl, const char* txt);
 
