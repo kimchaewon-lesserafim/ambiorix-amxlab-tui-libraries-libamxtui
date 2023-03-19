@@ -215,12 +215,14 @@ static void amxtui_tree_node_update_expanded(amxc_var_t* expanded_items,
                                              amxtui_tree_node_t* node,
                                              bool collapse) {
     amxc_string_t key;
-    const amxc_htable_t* tei = amxc_var_constcast(amxc_htable_t, expanded_items);
+    const amxc_htable_t* tei = amxc_var_constcast(amxc_htable_t,
+                                                  expanded_items);
     amxc_string_init(&key, 0);
     amxc_string_setf(&key, "%p", (void*) node);
 
     if(collapse) {
-        amxc_var_t* expanded = GET_ARG(expanded_items, amxc_string_get(&key, 0));
+        amxc_var_t* expanded = GET_ARG(expanded_items,
+                                       amxc_string_get(&key, 0));
         amxc_array_it_t* ait = amxc_array_get_first(&node->nodes);
         amxc_var_delete(&expanded);
         when_true(amxc_htable_is_empty(tei), exit);
@@ -231,7 +233,9 @@ static void amxtui_tree_node_update_expanded(amxc_var_t* expanded_items,
         }
     } else {
         if(node->parent->parent != NULL) {
-            amxtui_tree_node_update_expanded(expanded_items, node->parent, collapse);
+            amxtui_tree_node_update_expanded(expanded_items,
+                                             node->parent,
+                                             collapse);
         }
         amxc_var_add_key(bool, expanded_items, amxc_string_get(&key, 0), true);
     }
@@ -252,7 +256,8 @@ static int amxtui_tree_node_collapse(amxtui_ctrl_tree_box_t* tbctrl,
     amxc_var_init(&node_index);
     amxc_var_set_type(&node_index, AMXC_VAR_ID_LIST);
 
-    when_true(amxtui_tb_widget_node_is_collapsed(widget, node) == collapse, exit);
+    when_true(amxtui_tb_widget_node_is_collapsed(widget, node) == collapse,
+              exit);
 
     amxtui_tree_build_index(node, &node_index);
     amxtui_tree_node_update_expanded(expanded_items, node, collapse);
@@ -438,7 +443,9 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
     case amxt_key_newline:
         break;
     case amxt_key_tab:
-        amxtui_ctrl_emit_data(&tbctrl->ctrl, CTRL_SIG_TB_SEL_CHANGED, selected_item);
+        amxtui_ctrl_emit_data(&tbctrl->ctrl,
+                              CTRL_SIG_TB_SEL_CHANGED,
+                              selected_item);
         break;
     case amxt_key_left:
         if(selected_node->parent->parent != NULL) {
@@ -516,7 +523,9 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
     amxc_var_set(int32_t, selected_line, line);
 
     if(selected_node != current) {
-        amxtui_ctrl_emit_data(&tbctrl->ctrl, CTRL_SIG_TB_SEL_CHANGED, selected_item);
+        amxtui_ctrl_emit_data(&tbctrl->ctrl,
+                              CTRL_SIG_TB_SEL_CHANGED,
+                              selected_item);
     }
 
     if(handled) {
@@ -540,7 +549,8 @@ static bool amxtui_ctrl_tb_handle_key(amxtui_widget_t* widget,
     selected_node = amxtui_tree_get_node(&tbctrl->top.nodes, 0, selected_item);
 
     if(key == ' ') {
-        bool collapsed = amxtui_tb_widget_node_is_collapsed(widget, selected_node);
+        bool collapsed = amxtui_tb_widget_node_is_collapsed(widget,
+                                                            selected_node);
         collapsed = collapsed? false:true;
         amxtui_tree_node_collapse(tbctrl, widget, selected_node, collapsed);
         handled = true;
@@ -618,6 +628,7 @@ amxtui_tree_node_t* amxtui_ctrl_tb_add_node(amxtui_ctrl_t* ctrl,
                                             amxc_var_t* data) {
     amxtui_ctrl_tree_box_t* tbctrl = NULL;
     amxtui_tree_node_t* node = NULL;
+    amxc_array_it_t8 ait = NULL;
     when_null(ctrl, exit);
     when_null(txt, exit);
     when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
@@ -635,7 +646,8 @@ amxtui_tree_node_t* amxtui_ctrl_tb_add_node(amxtui_ctrl_t* ctrl,
     }
 
     node->parent = parent;
-    node->index = amxc_array_it_index(amxc_array_append_data(&parent->nodes, node));
+    ait = amxc_array_append_data(&parent->nodes, node);
+    node->index = amxc_array_it_index(ait);
 
 exit:
     return node;
@@ -961,9 +973,18 @@ void amxtui_tree_node_path(amxtui_tree_node_t* node,
     }
 
     if((sep != 0) && !amxc_string_is_empty(path)) {
-        amxc_string_appendf(path, "%s%s%s%s", sep, quote, amxc_string_get(&node->txt, 0), quote);
+        amxc_string_appendf(path,
+                            "%s%s%s%s",
+                            sep,
+                            quote,
+                            amxc_string_get(&node->txt, 0),
+                            quote);
     } else {
-        amxc_string_appendf(path, "%s%s%s", quote, amxc_string_get(&node->txt, 0), quote);
+        amxc_string_appendf(path,
+                            "%s%s%s",
+                            quote,
+                            amxc_string_get(&node->txt, 0),
+                            quote);
     }
 
 exit:

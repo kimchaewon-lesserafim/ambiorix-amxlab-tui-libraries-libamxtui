@@ -113,7 +113,9 @@ static void amxtui_ctrl_vv_sel_changed(UNUSED const char* const sig_name,
     amxc_string_init(&path, 0);
     amxtui_tree_node_path(node, &path, ".", true);
 
-    amxtui_ctrl_trigger_text(&vvctrl->ctrl, CTRL_SIG_VV_SEL_CHANGED, amxc_string_get(&path, 0));
+    amxtui_ctrl_trigger_text(&vvctrl->ctrl,
+                             CTRL_SIG_VV_SEL_CHANGED,
+                             amxc_string_get(&path, 0));
 
     amxc_string_clean(&path);
 }
@@ -146,8 +148,12 @@ static void amxtui_vv_widget_stop_edit(UNUSED const char* const sig_name,
     if(amxc_var_cast(&tmp, data_type) != 0) {
         amxc_string_t msg;
         amxc_string_init(&msg, 0);
-        amxc_string_setf(&msg, "Invalid value - Can not convert to %s", amxc_var_type_name_of(node_data));
-        amxtui_screen_show_message(amxc_string_get(&msg, 0), widget, amxtui_message_error);
+        amxc_string_setf(&msg,
+                         "Invalid value - Can not convert to %s",
+                         amxc_var_type_name_of(node_data));
+        amxtui_screen_show_message(amxc_string_get(&msg, 0),
+                                   widget,
+                                   amxtui_message_error);
         amxc_string_clean(&msg);
         goto exit;
     } else {
@@ -190,13 +196,23 @@ static void amxtui_vv_widget_start_edit(amxtui_widget_t* widget,
 
     amxtui_widget_add_widget(widget, vvctrl->input_box);
     amxtui_widget_set_width(vvctrl->input_box, 0, amxtui_maximized);
-    amxtui_widget_set_pos(vvctrl->input_box, col, amxtui_absolute, line, amxtui_absolute);
+    amxtui_widget_set_pos(vvctrl->input_box,
+                          col,
+                          amxtui_absolute,
+                          line,
+                          amxtui_absolute);
     amxtui_ctrl_ib_set_text(ibctrl, txt);
     amxtui_screen_show(vvctrl->input_box);
     amxtui_screen_set_focus(vvctrl->input_box);
 
-    amxtui_widget_connect(vvctrl->input_box, widget, CTRL_SIG_IB_SELECT, amxtui_vv_widget_stop_edit);
-    amxtui_widget_connect(vvctrl->input_box, widget, CTRL_SIG_IB_CANCEL, amxtui_vv_widget_cancel_edit);
+    amxtui_widget_connect(vvctrl->input_box,
+                          widget,
+                          CTRL_SIG_IB_SELECT,
+                          amxtui_vv_widget_stop_edit);
+    amxtui_widget_connect(vvctrl->input_box,
+                          widget,
+                          CTRL_SIG_IB_CANCEL,
+                          amxtui_vv_widget_cancel_edit);
     free(txt);
 }
 
@@ -234,12 +250,18 @@ static int amxtui_ctrl_new_variant_viewer(amxtui_ctrl_t** ctrl) {
     amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
     when_null(ctrl, exit);
 
-    vvctrl = (amxtui_ctrl_variant_viewer_t*) calloc(1, sizeof(amxtui_ctrl_variant_viewer_t));
+    vvctrl = (amxtui_ctrl_variant_viewer_t*)
+        calloc(1, sizeof(amxtui_ctrl_variant_viewer_t));
     amxtui_ctrl_inherits(&vvctrl->ctrl, "tree-box");
     vvctrl->ctrl.handle_ctrl_key = amxtui_ctrl_vv_handle_ctrl_key;
 
     amxc_var_init(&vvctrl->data);
-    amxtui_widget_new(&vvctrl->input_box, "input-box", 10, amxtui_absolute, 1, amxtui_absolute);
+    amxtui_widget_new(&vvctrl->input_box,
+                      "input-box",
+                      10,
+                      amxtui_absolute,
+                      1,
+                      amxtui_absolute);
     amxtui_widget_set_box(vvctrl->input_box, false);
     amxtui_widget_set_color(vvctrl->input_box, AMXTUI_COLOR_BLACK_CYAN);
     amxtui_widget_set_focus_color(vvctrl->input_box, AMXTUI_COLOR_BLACK_CYAN);
@@ -314,8 +336,11 @@ int amxtui_ctrl_vv_set_data(const amxtui_ctrl_t* ctrl,
         amxc_var_copy(&vvctrl->data, data);
     }
 
-    amxtui_ctrl_tb_clear_nodes(&vvctrl->ctrl, amxtui_ctrl_tb_root(&vvctrl->ctrl));
-    amxtui_vv_build_tree(&vvctrl->ctrl, amxtui_ctrl_tb_root(&vvctrl->ctrl), &vvctrl->data);
+    amxtui_ctrl_tb_clear_nodes(&vvctrl->ctrl,
+                               amxtui_ctrl_tb_root(&vvctrl->ctrl));
+    amxtui_vv_build_tree(&vvctrl->ctrl,
+                         amxtui_ctrl_tb_root(&vvctrl->ctrl),
+                         &vvctrl->data);
 
     rv = 0;
 exit:
