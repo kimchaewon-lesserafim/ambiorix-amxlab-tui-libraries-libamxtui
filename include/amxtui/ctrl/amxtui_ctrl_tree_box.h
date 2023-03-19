@@ -112,6 +112,10 @@ int amxtui_tb_widget_collapse_node(amxtui_widget_t* widget,
 int amxtui_tb_widget_expand_node(amxtui_widget_t* widget,
                                  amxtui_tree_node_t* node);
 
+int amxtui_tb_widget_select_path(amxtui_widget_t* widget,
+                                 const char* path,
+                                 char sep);
+
 // tree node functions
 void amxtui_tree_node_clear(amxtui_tree_node_t* node);
 

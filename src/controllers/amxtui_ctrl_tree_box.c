@@ -230,6 +230,9 @@ static void amxtui_tree_node_update_expanded(amxc_var_t* expanded_items,
             ait = amxc_array_it_get_next(ait);
         }
     } else {
+        if(node->parent->parent != NULL) {
+            amxtui_tree_node_update_expanded(expanded_items, node->parent, collapse);
+        }
         amxc_var_add_key(bool, expanded_items, amxc_string_get(&key, 0), true);
     }
 
@@ -863,6 +866,54 @@ int amxtui_tb_widget_expand_node(amxtui_widget_t* widget,
     rv = amxtui_tree_node_collapse(tbctrl, widget, node, false);
 
 exit:
+    return rv;
+}
+
+static int isquote(int c) {
+    int rv = 0;
+    if((c == '\'') || (c == '"')) {
+        rv = 1;
+    }
+    return rv;
+}
+
+int amxtui_tb_widget_select_path(amxtui_widget_t* widget,
+                                 const char* path,
+                                 char sep) {
+    amxtui_ctrl_t* ctrl = NULL;
+    int rv = -1;
+    amxtui_tree_node_t* selected = NULL;
+    amxc_llist_t parts;
+    amxc_string_t str_path;
+
+    amxc_string_init(&str_path, 0);
+    amxc_string_set(&str_path, path);
+    amxc_llist_init(&parts);
+
+    ctrl = amxtui_widget_get_ctrl(widget);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+
+    amxc_string_split_to_llist(&str_path, &parts, sep);
+    amxc_llist_for_each(it, &parts) {
+        amxc_string_t* part = amxc_string_from_llist_it(it);
+        amxc_string_trim(part, isquote);
+        if(amxc_string_text_length(part) == 0) {
+            amxc_string_delete(&part);
+        }
+    }
+    selected = amxtui_ctrl_tb_find_node(ctrl, &parts);
+    if(selected != NULL) {
+        if(path[amxc_string_text_length(&str_path) - 1] == sep) {
+            amxtui_tb_widget_expand_node(widget, selected);
+        }
+        amxtui_tb_widget_select_node(widget, selected);
+    }
+
+    rv = 0;
+
+exit:
+    amxc_string_clean(&str_path);
+    amxc_llist_clean(&parts, amxc_string_list_it_free);
     return rv;
 }
 

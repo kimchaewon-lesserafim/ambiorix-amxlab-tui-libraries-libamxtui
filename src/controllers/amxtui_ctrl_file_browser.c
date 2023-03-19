@@ -231,40 +231,14 @@ int amxtui_fb_widget_select(amxtui_widget_t* widget,
                             const char* path) {
     int rv = -1;
     amxtui_ctrl_t* ctrl = NULL;
-    amxtui_tree_node_t* selected = NULL;
-    amxc_llist_t parts;
-    amxc_string_t str_path;
-
-    amxc_string_init(&str_path, 0);
-    amxc_string_set(&str_path, path);
-    amxc_llist_init(&parts);
 
     when_null(widget, exit);
     ctrl = amxtui_widget_get_ctrl(widget);
     when_null(ctrl, exit);
     when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
 
-    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
-
-    amxc_string_split_to_llist(&str_path, &parts, '/');
-    amxc_llist_for_each(it, &parts) {
-        amxc_string_t* part = amxc_string_from_llist_it(it);
-        if(amxc_string_text_length(part) == 0) {
-            amxc_string_delete(&part);
-        }
-    }
-    selected = amxtui_ctrl_tb_find_node(ctrl, &parts);
-    if(selected != NULL) {
-        if(path[amxc_string_text_length(&str_path) - 1] == '/') {
-            amxtui_tb_widget_expand_node(widget, selected);
-        }
-        amxtui_tb_widget_select_node(widget, selected);
-    }
-
-    rv = 0;
+    rv = amxtui_tb_widget_select_path(widget, path, '/');
 
 exit:
-    amxc_string_clean(&str_path);
-    amxc_llist_clean(&parts, amxc_string_list_it_free);
     return rv;
 }

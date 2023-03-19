@@ -71,9 +71,16 @@ extern "C"
 #define CTRL_SIG_VV_SEL_CHANGED  "vv:sel-changed"
 
 amxc_var_t* amxtui_ctrl_vv_get_data(const amxtui_ctrl_t* ctrl);
+
 int amxtui_ctrl_vv_set_data(const amxtui_ctrl_t* ctrl,
                             const amxc_var_t* data);
 
+void amxtui_vv_widget_slot_select(const char* const sig_name,
+                                  const amxc_var_t* const data,
+                                  void* const priv);
+
+int amxtui_vv_widget_select(amxtui_widget_t* widget,
+                            const char* path);
 #ifdef __cplusplus
 }
 #endif

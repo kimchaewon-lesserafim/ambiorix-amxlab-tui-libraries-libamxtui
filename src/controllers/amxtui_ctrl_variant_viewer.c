@@ -223,13 +223,6 @@ static int amxtui_ctrl_new_variant_viewer(amxtui_ctrl_t** ctrl) {
 
     amxtui_ctrl_add_signal(&vvctrl->ctrl, CTRL_SIG_VV_SEL_CHANGED);
 
-    /*
-       amxp_slot_connect(&fbctrl->ctrl.base->sigmngr,
-                      CTRL_SIG_TB_EXPAND,
-                      NULL,
-                      amxtui_ctrl_fb_expand_node,
-                      fbctrl);
-     */
     amxp_slot_connect(&vvctrl->ctrl.base->sigmngr,
                       CTRL_SIG_TB_SEL_CHANGED,
                       NULL,
@@ -302,5 +295,47 @@ int amxtui_ctrl_vv_set_data(const amxtui_ctrl_t* ctrl,
 
     rv = 0;
 exit:
+    return rv;
+}
+
+void amxtui_vv_widget_slot_select(UNUSED const char* const sig_name,
+                                  const amxc_var_t* const data,
+                                  void* const priv) {
+    amxtui_widget_t* widget = (amxtui_widget_t*) priv;
+    const char* path = NULL;
+
+    when_false(amxc_var_type_of(data) == AMXC_VAR_ID_CSTRING, exit);
+
+    path = GET_CHAR(data, NULL);
+
+    if(amxtui_vv_widget_select(widget, path) == 0) {
+        amxtui_widget_redraw(widget);
+    }
+
+exit:
+    return;
+}
+
+int amxtui_vv_widget_select(amxtui_widget_t* widget,
+                            const char* path) {
+    int rv = -1;
+    amxtui_ctrl_t* ctrl = NULL;
+    amxc_string_t p;
+
+    amxc_string_init(&p, 0);
+
+    when_null(widget, exit);
+    ctrl = amxtui_widget_get_ctrl(widget);
+    when_null(ctrl, exit);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+
+    amxc_string_set(&p, path);
+    if(p.buffer[amxc_string_text_length(&p) - 1] != '\'') {
+        amxc_string_append(&p, "'", 1);
+    }
+    rv = amxtui_tb_widget_select_path(widget, p.buffer, '.');
+
+exit:
+    amxc_string_clean(&p);
     return rv;
 }
