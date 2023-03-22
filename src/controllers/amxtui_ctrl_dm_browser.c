@@ -256,6 +256,9 @@ static void amxtui_ctrl_dm_sel_changed(UNUSED const char* const sig_name,
     amxtui_tree_node_path(node, &path, ".", false);
 
     node_data = amxtui_tree_node_get_data(node);
+    if(node_data == NULL) {
+        amxtui_dm_update_node_data(node, 0);
+    }
     amxtui_ctrl_trigger_text(&dmbctrl->ctrl,
                              CTRL_SIG_DM_SEL_CHANGED,
                              amxc_string_get(&path, 0));
@@ -457,6 +460,9 @@ void amxtui_dm_widget_slot_select(UNUSED const char* const sig_name,
         amxtui_ctrl_dm_browser_t* dmbctrl = NULL;
         amxc_var_t* node_data = amxtui_tree_node_get_data(node);
 
+        if(node_data == NULL) {
+            amxtui_dm_update_node_data(node, 0);
+        }
         ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
         dmbctrl = amxc_container_of(ctrl, amxtui_ctrl_dm_browser_t, ctrl);
         amxtui_ctrl_emit_data(&dmbctrl->ctrl,
