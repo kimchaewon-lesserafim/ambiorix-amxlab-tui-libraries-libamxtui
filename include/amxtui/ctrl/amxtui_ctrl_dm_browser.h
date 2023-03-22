@@ -80,8 +80,8 @@ void amxtui_dm_widget_slot_select(const char* const sig_name,
                                   void* const priv);
 
 // data model browser widget functions
-int amxtui_dm_widget_select(amxtui_widget_t* widget,
-                            const char* path);
+amxtui_tree_node_t* amxtui_dm_widget_select(amxtui_widget_t* widget,
+                                            const char* path);
 
 #ifdef __cplusplus
 }

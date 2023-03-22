@@ -938,7 +938,17 @@ int amxtui_tb_widget_select_path(amxtui_widget_t* widget,
     if(selected != NULL) {
         amxtui_tb_widget_select_node(widget, selected);
         if(path[amxc_string_text_length(&str_path) - 1] == sep) {
+            amxtui_ctrl_tree_box_t* tbctrl = NULL;
+            amxc_var_t node_index;
+
+            tbctrl = amxc_container_of(ctrl, amxtui_ctrl_tree_box_t, ctrl);
+            amxc_var_init(&node_index);
+            amxtui_tree_build_index(selected, &node_index);
             amxtui_tb_widget_expand_node(widget, selected);
+            amxtui_ctrl_trigger_data(&tbctrl->ctrl,
+                                     CTRL_SIG_TB_EXPAND,
+                                     &node_index);
+            amxc_var_clean(&node_index);
         }
     }
 
