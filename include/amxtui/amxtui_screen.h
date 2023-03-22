@@ -92,6 +92,8 @@ int amxtui_screen_hide(amxtui_widget_t* widget);
 
 int amxtui_screen_set_focus(amxtui_widget_t* widget);
 
+amxtui_widget_t* amxtui_screen_get_focused(void);
+
 int amxtui_screen_show_message(const char* message,
                                amxtui_widget_t* parent,
                                amxtui_message_type_t type);

@@ -134,10 +134,19 @@ void amxtui_tree_node_sort(amxtui_tree_node_t* node);
 amxtui_tree_node_t* amxtui_tree_node_find(amxtui_tree_node_t* node,
                                           amxc_llist_t* parts);
 
+amxtui_tree_node_t* amxtui_tree_node_get(amxtui_tree_node_t* node,
+                                         const char* name);
+
+amxtui_tree_node_t* amxtui_tree_node_parent(amxtui_tree_node_t* node);
+
 int amxtui_tree_node_set_data(amxtui_tree_node_t* node,
                               amxc_var_t* var);
 
 amxc_var_t* amxtui_tree_node_get_data(amxtui_tree_node_t* node);
+
+amxtui_tree_node_t* amxtui_tree_node_add_node(amxtui_tree_node_t* parent,
+                                              const char* txt,
+                                              amxc_var_t* data);
 
 #ifdef __cplusplus
 }

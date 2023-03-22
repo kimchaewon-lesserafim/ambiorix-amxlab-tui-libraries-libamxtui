@@ -36,7 +36,7 @@ else
 	CFLAGS += -Wstrict-prototypes -Wold-style-definition -Wnested-externs -std=c11
 endif
 
-LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC -pthread -lncurses -lamxc -lamxt -lamxp
+LDFLAGS += $(STAGING_LIBDIR) -shared -fPIC -pthread -lncurses -lamxc -lamxt -lamxp -lamxd -lamxo
 
 # targets
 all: ../include_priv/version.h $(TARGET_SO) $(TARGET_A)

@@ -69,6 +69,7 @@ extern "C"
 #include <amxtui/amxtui_types.h>
 
 #define CTRL_SIG_REDRAW "redraw"
+#define CTRL_SIG_RESET  "reset"
 #define CTRL_SIG_BUTTON "button"
 
 int amxtui_ctrl_new(amxtui_ctrl_t** ctrl, const char* type_name);

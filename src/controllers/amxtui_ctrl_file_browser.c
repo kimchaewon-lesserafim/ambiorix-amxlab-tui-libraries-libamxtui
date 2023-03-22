@@ -79,7 +79,10 @@ typedef struct _scan_data {
 static int amxtui_ctrl_fb_fill_node(const char* name, void* priv) {
     scan_data_t* data = (scan_data_t*) priv;
     const char* base_name = strrchr(name, '/') + 1;
-    amxtui_tree_node_t* node = amxtui_ctrl_tb_add_node(&data->fbctrl->ctrl, data->node, base_name, NULL);
+    amxtui_tree_node_t* node = amxtui_ctrl_tb_add_node(&data->fbctrl->ctrl,
+                                                       data->node,
+                                                       base_name,
+                                                       NULL);
 
     amxtui_tree_node_set_has_children(node, !amxp_dir_is_empty(name));
 
@@ -103,7 +106,11 @@ static void amxtui_ctrl_fb_expand_node(UNUSED const char* const sig_name,
 
     scan_data.fbctrl = fbctrl;
     scan_data.node = node;
-    amxp_dir_scan(amxc_string_get(&path, 0), NULL, false, amxtui_ctrl_fb_fill_node, &scan_data);
+    amxp_dir_scan(amxc_string_get(&path, 0),
+                  NULL,
+                  false,
+                  amxtui_ctrl_fb_fill_node,
+                  &scan_data);
     amxtui_tree_node_sort(node);
 
     amxc_string_clean(&path);

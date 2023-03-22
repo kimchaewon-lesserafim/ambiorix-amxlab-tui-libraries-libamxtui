@@ -165,6 +165,9 @@ int amxtui_widget_show_cursor(const amxtui_widget_t* widget,
 
 bool amxtui_widget_is_child(const amxtui_widget_t* widget);
 
+bool amxtui_widget_is_child_of(const amxtui_widget_t* widget,
+                               const amxtui_widget_t* parent);
+
 bool amxtui_widget_has_focus(const amxtui_widget_t* widget);
 
 size_t amxtui_widget_width(const amxtui_widget_t* widget);

@@ -68,9 +68,10 @@
 #define CTRL_NAME        "variant-viewer"
 
 typedef struct _amxtui_ctrl_variant_viewer {
-    amxc_var_t data;
+    amxc_var_t* data;
     amxtui_ctrl_t ctrl;
     amxtui_widget_t* input_box;
+    bool editable;
 } amxtui_ctrl_variant_viewer_t;
 
 static void amxtui_vv_widget_cancel_edit(const char* const sig_name,
@@ -224,14 +225,18 @@ static bool amxtui_ctrl_vv_handle_ctrl_key(amxtui_widget_t* widget,
     amxtui_tree_node_t* node = NULL;
 
     node = amxtui_tb_widget_get_selected_node(widget);
+    when_null(node, exit);
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
 
     if(!amxtui_tree_node_has_children(node)) {
         switch(ctrl_key) {
-        case amxt_key_right:
-            amxtui_vv_widget_start_edit(widget, vvctrl, node);
+        case amxt_key_newline:
+            if(vvctrl->editable) {
+                amxtui_vv_widget_start_edit(widget, vvctrl, node);
+                handled = true;
+            }
             break;
         default:
             break;
@@ -254,8 +259,9 @@ static int amxtui_ctrl_new_variant_viewer(amxtui_ctrl_t** ctrl) {
         calloc(1, sizeof(amxtui_ctrl_variant_viewer_t));
     amxtui_ctrl_inherits(&vvctrl->ctrl, "tree-box");
     vvctrl->ctrl.handle_ctrl_key = amxtui_ctrl_vv_handle_ctrl_key;
+    vvctrl->editable = true;
 
-    amxc_var_init(&vvctrl->data);
+    amxc_var_new(&vvctrl->data);
     amxtui_widget_new(&vvctrl->input_box,
                       "input-box",
                       10,
@@ -291,7 +297,7 @@ static int amxtui_ctrl_delete_variant_viewer(amxtui_ctrl_t** ctrl) {
     amxtui_widget_delete(&vvctrl->input_box);
     amxtui_ctrl_delete(&vvctrl->ctrl.base);
     amxtui_ctrl_clean(&vvctrl->ctrl);
-    amxc_var_clean(&vvctrl->data);
+    amxc_var_delete(&vvctrl->data);
     free(vvctrl);
 
 exit:
@@ -308,6 +314,21 @@ CONSTRUCTOR_LVL(102) static void amxtui_ctrl_types_init(void) {
     amxtui_ctrl_type_register(&amxtui_ctrl_variant_viewer, CTRL_NAME);
 }
 
+int amxtui_ctrl_vv_editable(const amxtui_ctrl_t* ctrl, bool editable) {
+    int rv = -1;
+    amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
+    when_null(ctrl, exit);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
+    vvctrl->editable = editable;
+    rv = 0;
+
+exit:
+    return rv;
+}
+
 amxc_var_t* amxtui_ctrl_vv_get_data(const amxtui_ctrl_t* ctrl) {
     amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
     amxc_var_t* data = NULL;
@@ -316,10 +337,23 @@ amxc_var_t* amxtui_ctrl_vv_get_data(const amxtui_ctrl_t* ctrl) {
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
-    data = &vvctrl->data;
+    data = vvctrl->data;
 
 exit:
     return data;
+}
+
+void amxtui_vv_widget_slot_set_data(UNUSED const char* const sig_name,
+                                    const amxc_var_t* const data,
+                                    void* const priv) {
+    amxtui_widget_t* widget = (amxtui_widget_t*) priv;
+    amxtui_ctrl_t* ctrl = amxtui_widget_get_ctrl(widget);
+
+    if(amxtui_ctrl_vv_set_data(ctrl, data) == 0) {
+        amxtui_ctrl_trigger_data(ctrl, CTRL_SIG_RESET, NULL);
+    }
+
+    return;
 }
 
 int amxtui_ctrl_vv_set_data(const amxtui_ctrl_t* ctrl,
@@ -331,16 +365,15 @@ int amxtui_ctrl_vv_set_data(const amxtui_ctrl_t* ctrl,
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
-
-    if(data != &vvctrl->data) {
-        amxc_var_copy(&vvctrl->data, data);
-    }
-
     amxtui_ctrl_tb_clear_nodes(&vvctrl->ctrl,
                                amxtui_ctrl_tb_root(&vvctrl->ctrl));
+    amxc_var_delete(&vvctrl->data);
+
+    amxc_var_new(&vvctrl->data);
+    amxc_var_copy(vvctrl->data, data);
     amxtui_vv_build_tree(&vvctrl->ctrl,
                          amxtui_ctrl_tb_root(&vvctrl->ctrl),
-                         &vvctrl->data);
+                         vvctrl->data);
 
     rv = 0;
 exit:

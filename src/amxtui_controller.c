@@ -111,6 +111,7 @@ int amxtui_ctrl_init(amxtui_ctrl_t* ctrl,
 
     amxp_sigmngr_init(&ctrl->sigmngr);
     amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_REDRAW);
+    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_RESET);
     amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_BUTTON);
 
     ctrl->show_content = show_fn;
@@ -137,8 +138,9 @@ int amxtui_ctrl_inherits(amxtui_ctrl_t* ctrl, const char* type_name) {
     amxtui_ctrl_new(&ctrl->base, type_name);
 
     amxp_sigmngr_init(&ctrl->sigmngr);
-    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_REDRAW); // when redraw of widget(s) is needed
-    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_BUTTON); // when button is pressed in widget
+    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_REDRAW);
+    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_RESET);
+    amxp_sigmngr_add_signal(&ctrl->sigmngr, CTRL_SIG_BUTTON);
 
     ctrl->show_content = ctrl->base->show_content;
     ctrl->handle_ctrl_key = ctrl->base->handle_ctrl_key;
@@ -236,7 +238,7 @@ exit:
 int amxtui_ctrl_emit_data(amxtui_ctrl_t* ctrl, const char* signal, const amxc_var_t* data) {
     when_null(ctrl, exit);
 
-    amxp_sigmngr_trigger_signal(&ctrl->sigmngr, signal, data);
+    amxp_sigmngr_emit_signal(&ctrl->sigmngr, signal, data);
 
 exit:
     return 0;
