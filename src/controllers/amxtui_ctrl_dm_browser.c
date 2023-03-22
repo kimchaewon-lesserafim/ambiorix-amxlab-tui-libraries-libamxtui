@@ -256,17 +256,6 @@ static void amxtui_ctrl_dm_sel_changed(UNUSED const char* const sig_name,
     amxtui_tree_node_path(node, &path, ".", false);
 
     node_data = amxtui_tree_node_get_data(node);
-    /*
-       if(amxtui_tree_node_has_children(node)) {
-        if(GET_UINT32(node_data, "type_id") == amxd_object_template) {
-            amxtui_dm_update_node_data(node, 1);
-        } else {
-            amxtui_dm_update_node_data(node, 0);
-        }
-       }
-     */
-    // node data could be update, so retrieve again
-    node_data = amxtui_tree_node_get_data(node);
     amxtui_ctrl_trigger_text(&dmbctrl->ctrl,
                              CTRL_SIG_DM_SEL_CHANGED,
                              amxc_string_get(&path, 0));
@@ -470,22 +459,6 @@ void amxtui_dm_widget_slot_select(UNUSED const char* const sig_name,
 
         ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
         dmbctrl = amxc_container_of(ctrl, amxtui_ctrl_dm_browser_t, ctrl);
-        /*
-           if(amxtui_tree_node_has_children(node)) {
-            if(GET_UINT32(node_data, "type_id") == amxd_object_template) {
-                amxtui_dm_update_node_data(node, 1);
-            } else {
-                amxtui_dm_update_node_data(node, 0);
-            }
-           }
-         */
-        // node data could be update, so retrieve again
-        node_data = amxtui_tree_node_get_data(node);
-        /*
-           amxtui_ctrl_trigger_text(&dmbctrl->ctrl,
-                                CTRL_SIG_DM_SEL_CHANGED,
-                                amxc_string_get(&path, 0));
-         */
         amxtui_ctrl_emit_data(&dmbctrl->ctrl,
                               CTRL_SIG_DM_OBJECT_INFO,
                               node_data);
