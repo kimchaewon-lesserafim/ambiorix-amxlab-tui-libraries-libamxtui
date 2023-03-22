@@ -67,6 +67,7 @@ extern "C"
 #endif
 
 #include <amxtui/amxtui_types.h>
+#include <amxtui/ctrl/amxtui_ctrl_tree_box.h>
 
 #define CTRL_SIG_DM_SEL_CHANGED  "dm:sel-changed"
 #define CTRL_SIG_DM_OBJECT_INFO  "dm:object-info"
