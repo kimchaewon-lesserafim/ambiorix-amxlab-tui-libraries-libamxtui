@@ -251,6 +251,28 @@ exit:
     return handled;
 }
 
+static bool amxtui_ctrl_vv_handle_key(amxtui_widget_t* widget,
+                                      amxtui_ctrl_t* ctrl,
+                                      char key) {
+    bool handled = false;
+    amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
+
+    if(key == 0x1b) {
+        amxtui_ctrl_emit_data(&vvctrl->ctrl, CTRL_SIG_VV_CANCEL, NULL);
+        handled = true;
+    }
+    when_true(handled, exit);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, "tree-box");
+    handled = ctrl->handle_ctrl_key(widget, ctrl, key);
+
+exit:
+    return handled;
+}
+
 static int amxtui_ctrl_new_variant_viewer(amxtui_ctrl_t** ctrl) {
     amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
     when_null(ctrl, exit);
@@ -259,6 +281,7 @@ static int amxtui_ctrl_new_variant_viewer(amxtui_ctrl_t** ctrl) {
         calloc(1, sizeof(amxtui_ctrl_variant_viewer_t));
     amxtui_ctrl_inherits(&vvctrl->ctrl, "tree-box");
     vvctrl->ctrl.handle_ctrl_key = amxtui_ctrl_vv_handle_ctrl_key;
+    vvctrl->ctrl.handle_key = amxtui_ctrl_vv_handle_key;
     vvctrl->editable = true;
 
     amxc_var_new(&vvctrl->data);
@@ -274,6 +297,7 @@ static int amxtui_ctrl_new_variant_viewer(amxtui_ctrl_t** ctrl) {
     amxtui_widget_set_modal(vvctrl->input_box, true);
 
     amxtui_ctrl_add_signal(&vvctrl->ctrl, CTRL_SIG_VV_SEL_CHANGED);
+    amxtui_ctrl_add_signal(&vvctrl->ctrl, CTRL_SIG_VV_CANCEL);
 
     amxp_slot_connect(&vvctrl->ctrl.base->sigmngr,
                       CTRL_SIG_TB_SEL_CHANGED,
@@ -329,7 +353,7 @@ exit:
     return rv;
 }
 
-amxc_var_t* amxtui_ctrl_vv_get_data(const amxtui_ctrl_t* ctrl) {
+const amxc_var_t* amxtui_ctrl_vv_get_data(const amxtui_ctrl_t* ctrl) {
     amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
     amxc_var_t* data = NULL;
     when_null(ctrl, exit);
@@ -338,6 +362,23 @@ amxc_var_t* amxtui_ctrl_vv_get_data(const amxtui_ctrl_t* ctrl) {
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
     data = vvctrl->data;
+
+exit:
+    return data;
+}
+
+amxc_var_t* amxtui_ctrl_vv_take_data(const amxtui_ctrl_t* ctrl) {
+    amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
+    amxc_var_t* data = NULL;
+    when_null(ctrl, exit);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
+    data = vvctrl->data;
+    vvctrl->data = NULL;
+    amxtui_ctrl_tb_clear_nodes(&vvctrl->ctrl,
+                               amxtui_ctrl_tb_root(&vvctrl->ctrl));
 
 exit:
     return data;
@@ -369,11 +410,13 @@ int amxtui_ctrl_vv_set_data(const amxtui_ctrl_t* ctrl,
                                amxtui_ctrl_tb_root(&vvctrl->ctrl));
     amxc_var_delete(&vvctrl->data);
 
-    amxc_var_new(&vvctrl->data);
-    amxc_var_copy(vvctrl->data, data);
-    amxtui_vv_build_tree(&vvctrl->ctrl,
-                         amxtui_ctrl_tb_root(&vvctrl->ctrl),
-                         vvctrl->data);
+    if(data != NULL) {
+        amxc_var_new(&vvctrl->data);
+        amxc_var_copy(vvctrl->data, data);
+        amxtui_vv_build_tree(&vvctrl->ctrl,
+                             amxtui_ctrl_tb_root(&vvctrl->ctrl),
+                             vvctrl->data);
+    }
 
     rv = 0;
 exit:

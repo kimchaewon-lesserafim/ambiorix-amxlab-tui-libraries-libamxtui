@@ -71,11 +71,14 @@
 
 #include <amxtui/amxtui.h>
 #include <amxtui/ctrl/amxtui_ctrl_tree_box.h>
+#include <amxtui/ctrl/amxtui_ctrl_input_box.h>
+#include <amxtui/ctrl/amxtui_ctrl_variant_viewer.h>
 #include <amxtui/ctrl/amxtui_ctrl_dm_browser.h>
 
 #define CTRL_NAME        "dm-browser"
 
 typedef struct _amxtui_ctrl_dm_browser {
+    amxtui_widget_t* input_box;
     amxtui_ctrl_t ctrl;
 } amxtui_ctrl_dm_browser_t;
 
@@ -243,36 +246,45 @@ static void amxtui_dm_discover_objects(amxtui_ctrl_dm_browser_t* dmbctrl,
                   scan_data);
     }
 }
-
-static void amxtui_ctrl_dm_sel_changed(UNUSED const char* const sig_name,
-                                       const amxc_var_t* const data,
-                                       void* const priv) {
-    amxtui_ctrl_dm_browser_t* dmbctrl = (amxtui_ctrl_dm_browser_t*) priv;
-    amxtui_tree_node_t* node = amxtui_ctrl_tb_get_node(&dmbctrl->ctrl, data);
+static void amxtui_ctrl_dm_select(amxtui_ctrl_dm_browser_t* dmbctrl,
+                                  amxtui_tree_node_t* node) {
     amxc_var_t* node_data = NULL;
-    amxc_string_t path;
-
-    amxc_string_init(&path, 0);
-    amxtui_tree_node_path(node, &path, ".", false);
-
+    when_null(node, exit);
     node_data = amxtui_tree_node_get_data(node);
-    if(node_data == NULL) {
+    if((node_data == NULL) ||
+       amxtui_tree_node_has_children(node)) {
         amxtui_dm_update_node_data(node, 0);
         node_data = amxtui_tree_node_get_data(node);
     }
-    amxtui_ctrl_trigger_text(&dmbctrl->ctrl,
-                             CTRL_SIG_DM_SEL_CHANGED,
-                             amxc_string_get(&path, 0));
+
     amxtui_ctrl_emit_data(&dmbctrl->ctrl,
                           CTRL_SIG_DM_OBJECT_INFO,
                           node_data);
 
+exit:
+    return;
+}
+
+static void amxtui_ctrl_dm_slot_sel_changed(UNUSED const char* const sig_name,
+                                            const amxc_var_t* const data,
+                                            void* const priv) {
+    amxtui_ctrl_dm_browser_t* dmbctrl = (amxtui_ctrl_dm_browser_t*) priv;
+    amxtui_tree_node_t* node = amxtui_ctrl_tb_get_node(&dmbctrl->ctrl, data);
+    amxc_string_t path;
+
+    amxc_string_init(&path, 0);
+    amxtui_tree_node_path(node, &path, ".", false);
+    amxtui_ctrl_dm_select(dmbctrl, node);
+    amxtui_ctrl_trigger_text(&dmbctrl->ctrl,
+                             CTRL_SIG_DM_SEL_CHANGED,
+                             amxc_string_get(&path, 0));
+
     amxc_string_clean(&path);
 }
 
-static void amxtui_ctrl_dm_expand_node(UNUSED const char* const sig_name,
-                                       const amxc_var_t* const data,
-                                       void* const priv) {
+static void amxtui_ctrl_dm_slot_expand_node(UNUSED const char* const sig_name,
+                                            const amxc_var_t* const data,
+                                            void* const priv) {
     amxtui_ctrl_dm_browser_t* dmbctrl = (amxtui_ctrl_dm_browser_t*) priv;
     amxtui_tree_node_t* node = amxtui_ctrl_tb_get_node(&dmbctrl->ctrl, data);
     amxc_var_t* node_data = amxtui_tree_node_get_data(node);
@@ -342,22 +354,231 @@ exit:
     amxc_llist_clean(&parts, amxc_string_list_it_free);
 }
 
+static void amxtui_dm_widget_stop_edit(const char* const sig_name,
+                                       const amxc_var_t* const data,
+                                       void* const priv);
+
+static void amxtui_dm_widget_cancel_edit(UNUSED const char* const sig_name,
+                                         UNUSED const amxc_var_t* const data,
+                                         void* const priv) {
+    amxtui_widget_t* widget = (amxtui_widget_t*) priv;
+    amxtui_ctrl_t* ctrl = amxtui_widget_get_ctrl(widget);
+    amxtui_ctrl_dm_browser_t* dmbctrl = NULL;
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    dmbctrl = amxc_container_of(ctrl, amxtui_ctrl_dm_browser_t, ctrl);
+
+    amxtui_screen_hide(dmbctrl->input_box);
+    amxtui_screen_set_focus(widget);
+    amxp_slot_disconnect_all(amxtui_dm_widget_stop_edit);
+    amxp_slot_disconnect_all(amxtui_dm_widget_cancel_edit);
+
+    amxtui_widget_redraw(widget);
+}
+
+static void amxtui_dm_widget_stop_edit(UNUSED const char* const sig_name,
+                                       const amxc_var_t* const data,
+                                       void* const priv) {
+    amxtui_widget_t* widget = (amxtui_widget_t*) priv;
+    amxtui_ctrl_t* ctrl = amxtui_widget_get_ctrl(widget);
+    amxtui_ctrl_dm_browser_t* dmbctrl = NULL;
+    amxtui_tree_node_t* node = amxtui_tb_widget_get_selected_node(widget);
+    amxc_var_t* node_data = amxtui_tree_node_get_data(node);
+    amxc_string_t path;
+    amxc_var_t ret;
+    amxb_bus_ctx_t* bus_ctx = NULL;
+    amxc_var_t* params = NULL;
+
+    amxc_string_init(&path, 0);
+    amxc_var_init(&ret);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    dmbctrl = amxc_container_of(ctrl, amxtui_ctrl_dm_browser_t, ctrl);
+
+    amxtui_screen_hide(dmbctrl->input_box);
+    amxtui_screen_set_focus(widget);
+    amxp_slot_disconnect_all(amxtui_dm_widget_stop_edit);
+    amxp_slot_disconnect_all(amxtui_dm_widget_cancel_edit);
+
+    if(amxtui_tree_node_has_children(node)) {
+        // take data from vv ctrl
+        amxtui_tree_node_path(node, &path, ".", false);
+        params = amxtui_ctrl_vv_take_data(amxtui_widget_get_ctrl(dmbctrl->input_box));
+    } else {
+        // take value from ib ctrl
+        amxc_var_t* value = NULL;
+        node = amxtui_tree_node_parent(node);
+        amxtui_tree_node_path(node, &path, ".", false);
+        amxc_var_new(&params);
+        amxc_var_set_type(params, AMXC_VAR_ID_HTABLE);
+        value = amxc_var_add_new_key(params, GET_CHAR(node_data, "name"));
+        amxc_var_copy(value, data);
+    }
+
+    bus_ctx = amxb_be_who_has(amxc_string_get(&path, 0));
+    when_null(bus_ctx, exit);
+    amxb_set(bus_ctx, amxc_string_get(&path, 0), params, &ret, 20);
+    amxtui_dm_update_node_data(node, 0);
+    amxtui_widget_redraw(widget);
+
+exit:
+    amxc_var_delete(&params);
+    amxc_var_clean(&ret);
+    amxc_string_clean(&path);
+    return;
+}
+
+static bool amxtui_dm_edit_object(amxtui_ctrl_dm_browser_t* dmbctrl,
+                                  UNUSED amxc_var_t* data) {
+    amxtui_ctrl_t* vvctrl = NULL;
+    amxc_var_t params;
+    uint32_t object_type = GET_UINT32(data, "type_id");
+    bool editing = false;
+
+    when_true(object_type == amxd_object_template, exit);
+
+    amxc_var_init(&params);
+    amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
+    amxc_var_for_each(param, GET_ARG(data, "parameters")) {
+        amxc_var_t* value = GET_ARG(param, "value");
+        amxc_var_t* input = NULL;
+        bool is_read_only = GETP_BOOL(param, "attributes.read-only");
+
+        if(is_read_only) {
+            continue;
+        }
+        input = amxc_var_add_new_key(&params, amxc_var_key(param));
+        amxc_var_copy(input, value);
+    }
+    // creating a controller will also take a reference
+    amxtui_ctrl_new(&vvctrl, "variant-viewer");
+    // setting a controller to a widget, will take a reference
+    amxtui_widget_set_ctrl(dmbctrl->input_box, vvctrl);
+    // set parameters
+    amxtui_ctrl_vv_set_data(vvctrl, &params);
+
+    amxtui_widget_set_color(dmbctrl->input_box, AMXTUI_COLOR_WHITE_BLACK);
+    amxtui_widget_set_focus_color(dmbctrl->input_box, AMXTUI_COLOR_GREEN_BLACK);
+    amxtui_widget_set_box(dmbctrl->input_box, true);
+    amxtui_widget_set_width(dmbctrl->input_box, 75, amxtui_percentage);
+    amxtui_widget_set_height(dmbctrl->input_box, 10, amxtui_absolute);
+    amxtui_widget_set_pos(dmbctrl->input_box,
+                          amxtui_allign_center,
+                          amxtui_alligned,
+                          amxtui_allign_center,
+                          amxtui_alligned);
+
+    // will remove a reference
+    amxtui_ctrl_delete(&vvctrl);
+    amxc_var_clean(&params);
+    editing = true;
+
+exit:
+    return editing;
+}
+
+static bool amxtui_dm_edit_value(amxtui_ctrl_dm_browser_t* dmbctrl,
+                                 amxc_var_t* data,
+                                 int line,
+                                 int col) {
+    amxtui_ctrl_t* ibctrl = NULL;
+    amxc_var_t* value = GET_ARG(data, "value");
+    char* txt = amxc_var_dyncast(cstring_t, value);
+    bool read_only = GETP_BOOL(data, "attributes.read-only");
+    bool editing = false;
+
+    when_true(read_only, exit);
+
+    // creating a controller will also take a reference
+    amxtui_ctrl_new(&ibctrl, "input-box");
+    // setting a controller to a widget, will take a reference
+    amxtui_widget_set_ctrl(dmbctrl->input_box, ibctrl);
+
+    amxtui_widget_set_color(dmbctrl->input_box, AMXTUI_COLOR_BLACK_CYAN);
+    amxtui_widget_set_focus_color(dmbctrl->input_box, AMXTUI_COLOR_BLACK_CYAN);
+    amxtui_widget_set_box(dmbctrl->input_box, false);
+    amxtui_widget_set_width(dmbctrl->input_box, 0, amxtui_maximized);
+    amxtui_widget_set_height(dmbctrl->input_box, 1, amxtui_absolute);
+    amxtui_widget_set_pos(dmbctrl->input_box,
+                          col,
+                          amxtui_absolute,
+                          line,
+                          amxtui_absolute);
+
+    amxtui_ctrl_ib_set_text(ibctrl, txt);
+
+    // will remove a reference
+    amxtui_ctrl_delete(&ibctrl);
+    editing = true;
+
+exit:
+    free(txt);
+    return editing;
+}
+
+static void amxtui_dm_widget_start_edit(amxtui_widget_t* widget,
+                                        amxtui_ctrl_dm_browser_t* dmbctrl,
+                                        amxtui_tree_node_t* node) {
+    int line = amxtui_tb_widget_get_selected_line(widget);
+    int col = amxtui_tb_widget_get_selected_data_col(widget);
+    amxc_var_t* data = amxtui_tree_node_get_data(node);
+
+    // add edit box widget to this widget
+    amxtui_widget_add_widget(widget, dmbctrl->input_box);
+    amxtui_screen_show(dmbctrl->input_box);
+
+    if(amxtui_tree_node_has_children(node)) {
+        when_false(amxtui_dm_edit_object(dmbctrl, data), exit);
+    } else {
+        when_false(amxtui_dm_edit_value(dmbctrl, data, line, col), exit);
+    }
+
+    amxtui_widget_connect(dmbctrl->input_box,
+                          widget,
+                          CTRL_SIG_IB_SELECT,
+                          amxtui_dm_widget_stop_edit);
+    amxtui_widget_connect(dmbctrl->input_box,
+                          widget,
+                          CTRL_SIG_BUTTON,
+                          amxtui_dm_widget_stop_edit);
+    amxtui_widget_connect(dmbctrl->input_box,
+                          widget,
+                          CTRL_SIG_IB_CANCEL,
+                          amxtui_dm_widget_cancel_edit);
+    amxtui_widget_connect(dmbctrl->input_box,
+                          widget,
+                          CTRL_SIG_VV_CANCEL,
+                          amxtui_dm_widget_cancel_edit);
+
+    amxtui_screen_set_focus(dmbctrl->input_box);
+
+exit:
+    return;
+}
+
 static bool amxtui_ctrl_dm_handle_ctrl_key(amxtui_widget_t* widget,
                                            amxtui_ctrl_t* ctrl,
                                            uint32_t ctrl_key) {
     bool handled = false;
     amxtui_tree_node_t* node = NULL;
+    amxtui_ctrl_dm_browser_t* dmbctrl = NULL;
 
     node = amxtui_tb_widget_get_selected_node(widget);
     when_null(node, exit);
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    dmbctrl = amxc_container_of(ctrl, amxtui_ctrl_dm_browser_t, ctrl);
 
     switch(ctrl_key) {
     case amxt_key_right:
         if(!amxtui_tree_node_has_children(node)) {
             amxtui_ctrl_dm_follow_reference(widget, ctrl, node);
+            handled = true;
         }
+        break;
+    case amxt_key_newline:
+        amxtui_dm_widget_start_edit(widget, dmbctrl, node);
+        handled = true;
         break;
     default:
         break;
@@ -379,18 +600,32 @@ static int amxtui_ctrl_new_dm_browser(amxtui_ctrl_t** ctrl) {
     amxtui_ctrl_inherits(&dmbctrl->ctrl, "tree-box");
     dmbctrl->ctrl.handle_ctrl_key = amxtui_ctrl_dm_handle_ctrl_key;
 
+    // create the helper widget, leave the controller empty
+    // depending on the need a new controller is created and set
+    // the width and height will be changed on the need
+    amxtui_widget_new(&dmbctrl->input_box,
+                      NULL,
+                      1,
+                      amxtui_absolute,
+                      1,
+                      amxtui_absolute);
+
+    amxtui_widget_set_modal(dmbctrl->input_box, true);
+    amxtui_screen_hide(dmbctrl->input_box);
+    amxtui_widget_add_button(dmbctrl->input_box, "Apply");
+
     amxtui_ctrl_add_signal(&dmbctrl->ctrl, CTRL_SIG_DM_SEL_CHANGED);
     amxtui_ctrl_add_signal(&dmbctrl->ctrl, CTRL_SIG_DM_OBJECT_INFO);
 
     amxp_slot_connect(&dmbctrl->ctrl.base->sigmngr,
                       CTRL_SIG_TB_SEL_CHANGED,
                       NULL,
-                      amxtui_ctrl_dm_sel_changed,
+                      amxtui_ctrl_dm_slot_sel_changed,
                       dmbctrl);
     amxp_slot_connect(&dmbctrl->ctrl.base->sigmngr,
                       CTRL_SIG_TB_EXPAND,
                       NULL,
-                      amxtui_ctrl_dm_expand_node,
+                      amxtui_ctrl_dm_slot_expand_node,
                       dmbctrl);
 
     *ctrl = &dmbctrl->ctrl;
@@ -407,7 +642,7 @@ static int amxtui_ctrl_delete_dm_browser(amxtui_ctrl_t** ctrl) {
 
     dmbctrl = amxc_container_of((*ctrl), amxtui_ctrl_dm_browser_t, ctrl);
     amxp_slot_disconnect_with_priv(&dmbctrl->ctrl.base->sigmngr, NULL, dmbctrl);
-
+    amxtui_widget_delete(&dmbctrl->input_box);
     amxtui_ctrl_delete(&dmbctrl->ctrl.base);
     amxtui_ctrl_clean(&dmbctrl->ctrl);
     free(dmbctrl);
@@ -450,29 +685,19 @@ void amxtui_dm_widget_slot_select(UNUSED const char* const sig_name,
     amxtui_widget_t* widget = (amxtui_widget_t*) priv;
     amxtui_tree_node_t* node = NULL;
     const char* path = NULL;
+    amxtui_ctrl_t* ctrl = NULL;
+    amxtui_ctrl_dm_browser_t* dmbctrl = NULL;
 
     when_false(amxc_var_type_of(data) == AMXC_VAR_ID_CSTRING, exit);
     when_null(widget, exit);
 
     path = GET_CHAR(data, NULL);
     node = amxtui_dm_widget_select(widget, path);
-    if(node != NULL) {
-        amxtui_ctrl_t* ctrl = NULL;
-        amxtui_ctrl_dm_browser_t* dmbctrl = NULL;
-        amxc_var_t* node_data = amxtui_tree_node_get_data(node);
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    dmbctrl = amxc_container_of(ctrl, amxtui_ctrl_dm_browser_t, ctrl);
+    amxtui_ctrl_dm_select(dmbctrl, node);
 
-        if(node_data == NULL) {
-            amxtui_dm_update_node_data(node, 0);
-            node_data = amxtui_tree_node_get_data(node);
-        }
-        ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
-        dmbctrl = amxc_container_of(ctrl, amxtui_ctrl_dm_browser_t, ctrl);
-        amxtui_ctrl_emit_data(&dmbctrl->ctrl,
-                              CTRL_SIG_DM_OBJECT_INFO,
-                              node_data);
-
-        amxtui_widget_redraw(widget);
-    }
+    amxtui_widget_redraw(widget);
 
 exit:
     return;
