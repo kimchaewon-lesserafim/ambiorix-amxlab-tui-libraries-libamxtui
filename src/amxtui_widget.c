@@ -584,6 +584,7 @@ int amxtui_widget_set_title(amxtui_widget_t* widget,
                             const char* title) {
     when_null(widget, exit);
 
+    free(widget->title);
     widget->title = strdup(title);
 
 exit:

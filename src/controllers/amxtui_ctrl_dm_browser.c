@@ -105,7 +105,9 @@ static void amxtui_ctrl_dm_update_nodes(amxtui_tree_node_t* parent,
             name = GET_CHAR(item, NULL);
             children = true;
         } else if(strcmp(type_name, "parameters") == 0) {
+            amxc_var_t* value = GET_ARG(item, "value");
             name = amxc_var_key(item);
+            amxc_var_cast(value, GET_UINT32(item, "type_id"));
         }
         node = amxtui_tree_node_get(parent, name);
         if(node == NULL) {
@@ -578,6 +580,36 @@ exit:
     return;
 }
 
+static void amxtui_dm_widget_delete_instance(amxtui_widget_t* widget,
+                                             amxtui_tree_node_t* node) {
+    amxc_var_t* node_data = NULL;
+    amxtui_tree_node_t* parent = amxtui_tree_node_parent(node);
+    amxc_string_t path;
+    amxc_var_t ret;
+    amxb_bus_ctx_t* bus_ctx = NULL;
+
+    amxc_string_init(&path, 0);
+    amxc_var_init(&ret);
+
+    node_data = amxtui_tree_node_get_data(parent);
+    when_true(GETP_BOOL(node_data, "attributes.read-only"), exit);
+    node_data = amxtui_tree_node_get_data(node);
+    amxtui_tree_node_path(parent, &path, ".", false);
+    bus_ctx = amxb_be_who_has(amxc_string_get(&path, 0));
+    when_null(bus_ctx, exit);
+    amxb_del(bus_ctx, amxc_string_get(&path, 0), GET_UINT32(node_data, "index"), NULL, &ret, 20);
+
+    amxtui_tb_widget_select_node(widget, parent);
+
+    amxtui_tree_node_clear(parent);
+    amxtui_dm_update_node_data(parent, 1);
+
+exit:
+    amxc_string_clean(&path);
+    amxc_var_clean(&ret);
+    return;
+}
+
 static bool amxtui_ctrl_dm_handle_ctrl_key(amxtui_widget_t* widget,
                                            amxtui_ctrl_t* ctrl,
                                            uint32_t ctrl_key) {
@@ -610,6 +642,12 @@ static bool amxtui_ctrl_dm_handle_ctrl_key(amxtui_widget_t* widget,
             amxtui_dm_widget_start_edit(widget, dmbctrl, node);
         }
         handled = true;
+        break;
+    case amxt_key_delete:
+        if(amxtui_tree_node_has_children(node) &&
+           (GET_UINT32(node_data, "type_id") == amxd_object_instance)) {
+            amxtui_dm_widget_delete_instance(widget, node);
+        }
         break;
     default:
         break;
