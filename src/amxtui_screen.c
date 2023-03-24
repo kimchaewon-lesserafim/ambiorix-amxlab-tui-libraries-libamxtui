@@ -273,6 +273,7 @@ int amxtui_screen_init(void) {
 
 int amxtui_screen_cleanup(void) {
     amxp_syssig_enable(SIGWINCH, false);
+    amxp_sigmngr_clean(&screen.sigmngr);
     endwin();
     return 0;
 }
