@@ -515,6 +515,9 @@ static bool amxtui_dm_edit_object(amxtui_ctrl_dm_browser_t* dmbctrl,
     editing = true;
 
 exit:
+    if(!editing) {
+        amxtui_screen_hide(dmbctrl->input_box);
+    }
     return editing;
 }
 
@@ -553,6 +556,9 @@ static bool amxtui_dm_edit_value(amxtui_ctrl_dm_browser_t* dmbctrl,
     editing = true;
 
 exit:
+    if(!editing) {
+        amxtui_screen_hide(dmbctrl->input_box);
+    }
     free(txt);
     return editing;
 }
