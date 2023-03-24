@@ -376,7 +376,7 @@ static void amxtui_dm_widget_cancel_edit(UNUSED const char* const sig_name,
     amxtui_widget_redraw(widget);
 }
 
-static void amxtui_dm_widget_stop_edit(UNUSED const char* const sig_name,
+static void amxtui_dm_widget_stop_edit(const char* const sig_name,
                                        const amxc_var_t* const data,
                                        void* const priv) {
     amxtui_widget_t* widget = (amxtui_widget_t*) priv;
@@ -391,6 +391,15 @@ static void amxtui_dm_widget_stop_edit(UNUSED const char* const sig_name,
 
     amxc_string_init(&path, 0);
     amxc_var_init(&ret);
+
+    if(strcmp(sig_name, CTRL_SIG_BUTTON) == 0) {
+        // if cancel button selected
+        if(strcmp(GET_CHAR(data, NULL), "Cancel") == 0) {
+            amxtui_dm_widget_cancel_edit(sig_name, data, priv);
+            goto exit;
+        }
+        // when apply button selected, continue
+    }
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     dmbctrl = amxc_container_of(ctrl, amxtui_ctrl_dm_browser_t, ctrl);
@@ -417,7 +426,12 @@ static void amxtui_dm_widget_stop_edit(UNUSED const char* const sig_name,
 
     bus_ctx = amxb_be_who_has(amxc_string_get(&path, 0));
     when_null(bus_ctx, exit);
-    amxb_set(bus_ctx, amxc_string_get(&path, 0), params, &ret, 20);
+    if(amxtui_tree_node_has_children(node) &&
+       (GET_UINT32(node_data, "type_id") == amxd_object_template)) {
+        amxb_add(bus_ctx, amxc_string_get(&path, 0), 0, NULL, params, &ret, 20);
+    } else {
+        amxb_set(bus_ctx, amxc_string_get(&path, 0), params, &ret, 20);
+    }
     amxtui_dm_update_node_data(node, 0);
     amxtui_widget_redraw(widget);
 
@@ -429,13 +443,16 @@ exit:
 }
 
 static bool amxtui_dm_edit_object(amxtui_ctrl_dm_browser_t* dmbctrl,
-                                  UNUSED amxc_var_t* data) {
+                                  amxc_var_t* data) {
     amxtui_ctrl_t* vvctrl = NULL;
     amxc_var_t params;
     uint32_t object_type = GET_UINT32(data, "type_id");
     bool editing = false;
 
-    when_true(object_type == amxd_object_template, exit);
+    if((object_type == amxd_object_template) &&
+       GETP_BOOL(data, "attributes.read-only")) {
+        goto exit;
+    }
 
     amxc_var_init(&params);
     amxc_var_set_type(&params, AMXC_VAR_ID_HTABLE);
@@ -457,6 +474,11 @@ static bool amxtui_dm_edit_object(amxtui_ctrl_dm_browser_t* dmbctrl,
     // set parameters
     amxtui_ctrl_vv_set_data(vvctrl, &params);
 
+    if(object_type == amxd_object_template) {
+        amxtui_widget_set_title(dmbctrl->input_box, "Add instance");
+    } else {
+        amxtui_widget_set_title(dmbctrl->input_box, "Set values");
+    }
     amxtui_widget_set_color(dmbctrl->input_box, AMXTUI_COLOR_WHITE_BLACK);
     amxtui_widget_set_focus_color(dmbctrl->input_box, AMXTUI_COLOR_GREEN_BLACK);
     amxtui_widget_set_box(dmbctrl->input_box, true);
@@ -562,9 +584,11 @@ static bool amxtui_ctrl_dm_handle_ctrl_key(amxtui_widget_t* widget,
     bool handled = false;
     amxtui_tree_node_t* node = NULL;
     amxtui_ctrl_dm_browser_t* dmbctrl = NULL;
+    amxc_var_t* node_data = NULL;
 
     node = amxtui_tb_widget_get_selected_node(widget);
     when_null(node, exit);
+    node_data = amxtui_tree_node_get_data(node);
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     dmbctrl = amxc_container_of(ctrl, amxtui_ctrl_dm_browser_t, ctrl);
@@ -578,6 +602,13 @@ static bool amxtui_ctrl_dm_handle_ctrl_key(amxtui_widget_t* widget,
         break;
     case amxt_key_newline:
         amxtui_dm_widget_start_edit(widget, dmbctrl, node);
+        handled = true;
+        break;
+    case amxt_key_insert:
+        if(amxtui_tree_node_has_children(node) &&
+           (GET_UINT32(node_data, "type_id") == amxd_object_template)) {
+            amxtui_dm_widget_start_edit(widget, dmbctrl, node);
+        }
         handled = true;
         break;
     default:
@@ -613,6 +644,7 @@ static int amxtui_ctrl_new_dm_browser(amxtui_ctrl_t** ctrl) {
     amxtui_widget_set_modal(dmbctrl->input_box, true);
     amxtui_screen_hide(dmbctrl->input_box);
     amxtui_widget_add_button(dmbctrl->input_box, "Apply");
+    amxtui_widget_add_button(dmbctrl->input_box, "Cancel");
 
     amxtui_ctrl_add_signal(&dmbctrl->ctrl, CTRL_SIG_DM_SEL_CHANGED);
     amxtui_ctrl_add_signal(&dmbctrl->ctrl, CTRL_SIG_DM_OBJECT_INFO);
