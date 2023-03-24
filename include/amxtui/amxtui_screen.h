@@ -80,6 +80,8 @@ int amxtui_screen_width(void);
 
 int amxtui_screen_height(void);
 
+bool amxtui_screen_resized(void);
+
 int amxtui_screen_redraw(void);
 
 int amxtui_screen_add_widget(amxtui_widget_t* widget);

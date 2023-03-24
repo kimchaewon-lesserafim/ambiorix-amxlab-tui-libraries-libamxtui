@@ -449,6 +449,7 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
     int parent_x = 0;
     int parent_y = 0;
 
+    when_true(amxtui_screen_resized(), exit);
     when_null(widget, exit);
 
     when_false(widget->attrs.is_visible, exit);

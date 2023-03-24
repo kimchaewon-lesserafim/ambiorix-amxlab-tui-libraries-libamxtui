@@ -315,6 +315,26 @@ int amxtui_screen_height(void) {
     return screen.ws.ws_row;
 }
 
+bool amxtui_screen_resized(void) {
+    struct winsize ws;
+    bool resized = false;
+
+    ioctl(STDIN_FILENO, TIOCGWINSZ, &ws);
+
+    if((ws.ws_row != screen.ws.ws_row) ||
+       (ws.ws_col != screen.ws.ws_col)) {
+        ioctl(STDIN_FILENO, TIOCGWINSZ, &screen.ws);
+        resize_term(screen.ws.ws_row, screen.ws.ws_col);
+
+        // Refresh windows
+        clear();
+        amxtui_screen_redraw();
+        resized = true;
+    }
+
+    return resized;
+}
+
 int amxtui_screen_redraw(void) {
     refresh();
 
