@@ -390,6 +390,7 @@ static void amxtui_dm_widget_stop_edit(const char* const sig_name,
     amxc_var_t ret;
     amxb_bus_ctx_t* bus_ctx = NULL;
     amxc_var_t* params = NULL;
+    char* str_index = NULL;
 
     amxc_string_init(&path, 0);
     amxc_var_init(&ret);
@@ -413,8 +414,18 @@ static void amxtui_dm_widget_stop_edit(const char* const sig_name,
 
     if(amxtui_tree_node_has_children(node)) {
         // take data from vv ctrl
+        amxc_var_t* alias = NULL;
+        const char* str_alias = NULL;
         amxtui_tree_node_path(node, &path, ".", false);
         params = amxtui_ctrl_vv_take_data(amxtui_widget_get_ctrl(dmbctrl->input_box));
+        // Alias parameters are a special case
+        // when not set, let the plug-in choose a value, but never set an empty
+        // value for alias parameters
+        alias = GET_ARG(params, "Alias");
+        str_alias = GET_CHAR(alias, NULL);
+        if((str_alias == NULL) || (*str_alias == 0)) {
+            amxc_var_delete(&alias);
+        }
     } else {
         // take value from ib ctrl
         amxc_var_t* value = NULL;
@@ -435,7 +446,13 @@ static void amxtui_dm_widget_stop_edit(const char* const sig_name,
         amxb_set(bus_ctx, amxc_string_get(&path, 0), params, &ret, 20);
     }
     amxtui_dm_update_node_data(node, 0);
+    str_index = amxc_var_dyncast(cstring_t, GETP_ARG(&ret, "0.index"));
+    if(str_index != NULL) {
+        node = amxtui_tree_node_get(node, str_index);
+        amxtui_dm_update_node_data(node, 0);
+    }
     amxtui_widget_redraw(widget);
+    free(str_index);
 
 exit:
     amxc_var_delete(&params);
