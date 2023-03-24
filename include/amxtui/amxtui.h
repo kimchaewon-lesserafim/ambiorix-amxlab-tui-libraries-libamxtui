@@ -58,8 +58,8 @@
 **
 ****************************************************************************/
 
-#if !defined(_AMXG_H__)
-#define __AMXTUI_H__
+#if !defined(_AMX_TUI_H__)
+#define __AMX_TUI_H__
 
 #ifdef __cplusplus
 extern "C"
@@ -86,4 +86,4 @@ extern "C"
 }
 #endif
 
-#endif // __AMX_GUI_H__
+#endif // __AMX_TUI_H__

@@ -267,7 +267,7 @@ static bool amxtui_ctrl_vv_handle_key(amxtui_widget_t* widget,
     when_true(handled, exit);
 
     ctrl = amxtui_ctrl_get_type(ctrl, "tree-box");
-    handled = ctrl->handle_ctrl_key(widget, ctrl, key);
+    handled = ctrl->handle_key(widget, ctrl, key);
 
 exit:
     return handled;
