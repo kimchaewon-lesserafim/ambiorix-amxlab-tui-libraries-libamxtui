@@ -72,6 +72,7 @@ typedef struct _amxtui_ctrl_variant_viewer {
     amxtui_ctrl_t ctrl;
     amxtui_widget_t* input_box;
     bool editable;
+    uint32_t edit_color;
 } amxtui_ctrl_variant_viewer_t;
 
 static void amxtui_vv_widget_cancel_edit(const char* const sig_name,
@@ -203,6 +204,8 @@ static void amxtui_vv_widget_start_edit(amxtui_widget_t* widget,
                           line,
                           amxtui_absolute);
     amxtui_ctrl_ib_set_text(ibctrl, txt);
+    amxtui_widget_set_color(vvctrl->input_box, amxtui_print_normal, vvctrl->edit_color);
+    amxtui_widget_set_color(vvctrl->input_box, amxtui_print_focused, vvctrl->edit_color);
     amxtui_screen_show(vvctrl->input_box);
     amxtui_screen_set_focus(vvctrl->input_box);
 
@@ -292,9 +295,8 @@ static int amxtui_ctrl_new_variant_viewer(amxtui_ctrl_t** ctrl) {
                       1,
                       amxtui_absolute);
     amxtui_widget_set_box(vvctrl->input_box, false);
-    amxtui_widget_set_color(vvctrl->input_box, AMXTUI_COLOR_BLACK_CYAN);
-    amxtui_widget_set_focus_color(vvctrl->input_box, AMXTUI_COLOR_BLACK_CYAN);
     amxtui_widget_set_modal(vvctrl->input_box, true);
+    vvctrl->edit_color = AMXTUI_COLOR_BLACK_CYAN;
 
     amxtui_ctrl_add_signal(&vvctrl->ctrl, CTRL_SIG_VV_SEL_CHANGED);
     amxtui_ctrl_add_signal(&vvctrl->ctrl, CTRL_SIG_VV_CANCEL);
@@ -417,6 +419,23 @@ int amxtui_ctrl_vv_set_data(const amxtui_ctrl_t* ctrl,
                              amxtui_ctrl_tb_root(&vvctrl->ctrl),
                              vvctrl->data);
     }
+
+    rv = 0;
+exit:
+    return rv;
+}
+
+int amxtui_ctrl_vv_set_edit_color(const amxtui_ctrl_t* ctrl,
+                                  uint32_t color) {
+    int rv = -1;
+    amxtui_ctrl_variant_viewer_t* vvctrl = NULL;
+    when_null(ctrl, exit);
+    when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    vvctrl = amxc_container_of(ctrl, amxtui_ctrl_variant_viewer_t, ctrl);
+
+    vvctrl->edit_color = color;
 
     rv = 0;
 exit:

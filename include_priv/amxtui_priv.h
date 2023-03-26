@@ -62,9 +62,7 @@ struct _amxtui_widget {
     int32_t active_button;              // current active button, set to -1 if no button active
     amxtui_ctrl_t* ctrl;                // current widget controller
     amxc_var_t* ctrl_data;              // specific controller data for this widget
-    int32_t color_pair;                 // color pair index when widget has no focus
-    int32_t color_focus_pair;           // color pair index when widget has focus
-    int32_t color_data_pair;            // color pair index when widget has no focus
+    int32_t colors[4];                  // color pairs indexes
     amxc_llist_t children;              // list of child widgets
 };
 

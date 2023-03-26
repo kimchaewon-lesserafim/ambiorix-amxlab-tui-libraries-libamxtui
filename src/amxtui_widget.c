@@ -365,9 +365,10 @@ int amxtui_widget_init(amxtui_widget_t* widget,
     widget->active_button = -1;
     widget->ctrl = NULL;
     widget->ctrl_data = NULL;
-    widget->color_pair = AMXTUI_COLOR_WHITE_BLACK;
-    widget->color_focus_pair = AMXTUI_COLOR_GREEN_BLACK;
-    widget->color_data_pair = AMXTUI_COLOR_BLUE_BLACK;
+    widget->colors[amxtui_print_normal] = AMXTUI_COLOR_WHITE_BLACK;
+    widget->colors[amxtui_print_focused] = AMXTUI_COLOR_GREEN_BLACK;
+    widget->colors[amxtui_print_data] = AMXTUI_COLOR_BLUE_BLACK;
+    widget->colors[amxtui_print_selected] = AMXTUI_COLOR_BLACK_WHITE;
 
     amxc_llist_it_init(&widget->it);
     amxc_llist_init(&widget->buttons);
@@ -385,7 +386,7 @@ int amxtui_widget_init(amxtui_widget_t* widget,
                                     direction_horizontal);
 
     widget->window = newwin(nlines, ncols, widget->y, widget->x);
-    wbkgdset(widget->window, COLOR_PAIR(widget->color_pair));
+    wbkgdset(widget->window, COLOR_PAIR(widget->colors[amxtui_print_normal]));
 
     if((ctrl_type != NULL) && (*ctrl_type != 0)) {
         amxtui_ctrl_new(&widget->ctrl, ctrl_type);
@@ -495,9 +496,9 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
     mvwin(widget->window, line + parent_y, col + parent_x);
 
     if(widget->attrs.has_focus) {
-        wattron(widget->window, COLOR_PAIR(widget->color_focus_pair));
+        wattron(widget->window, COLOR_PAIR(widget->colors[amxtui_print_focused]));
     } else {
-        wattron(widget->window, COLOR_PAIR(widget->color_pair));
+        wattron(widget->window, COLOR_PAIR(widget->colors[amxtui_print_normal]));
     }
 
     if(widget->attrs.has_box) {
@@ -512,9 +513,9 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
     }
 
     if(widget->attrs.has_focus) {
-        wattroff(widget->window, COLOR_PAIR(widget->color_focus_pair));
+        wattroff(widget->window, COLOR_PAIR(widget->colors[amxtui_print_focused]));
     } else {
-        wattroff(widget->window, COLOR_PAIR(widget->color_pair));
+        wattroff(widget->window, COLOR_PAIR(widget->colors[amxtui_print_normal]));
     }
 
     curs_set(0);
@@ -603,36 +604,17 @@ exit:
 }
 
 int amxtui_widget_set_color(amxtui_widget_t* widget,
+                            amxtui_print_type_t type,
                             int32_t color_pair) {
     when_null(widget, exit);
+    when_true(type > amxtui_print_data, exit);
 
-    widget->color_pair = color_pair;
-    if(!widget->attrs.has_focus) {
+    widget->colors[type] = color_pair;
+    /*
+       if(!widget->attrs.has_focus) {
         wbkgdset(widget->window, COLOR_PAIR(color_pair));
-    }
-
-exit:
-    return 0;
-}
-
-int amxtui_widget_set_focus_color(amxtui_widget_t* widget,
-                                  int32_t color_pair) {
-    when_null(widget, exit);
-
-    widget->color_focus_pair = color_pair;
-    if(widget->attrs.has_focus) {
-        wbkgdset(widget->window, COLOR_PAIR(color_pair));
-    }
-
-exit:
-    return 0;
-}
-
-int amxtui_widget_set_data_color(amxtui_widget_t* widget,
-                                 int32_t color_pair) {
-    when_null(widget, exit);
-
-    widget->color_data_pair = color_pair;
+       }
+     */
 
 exit:
     return 0;
@@ -762,26 +744,26 @@ int amxtui_widget_print_at(const amxtui_widget_t* widget,
 
     if(type == amxtui_print_selected) {
         if(widget->attrs.has_focus) {
-            wattron(widget->window, COLOR_PAIR(widget->color_focus_pair));
+            wattron(widget->window, COLOR_PAIR(widget->colors[amxtui_print_focused]));
         }
         wattron(widget->window, A_STANDOUT);
     } else if(type == amxtui_print_focused) {
-        wattron(widget->window, COLOR_PAIR(widget->color_focus_pair));
+        wattron(widget->window, COLOR_PAIR(widget->colors[amxtui_print_focused]));
     } else if(type == amxtui_print_data) {
-        wattron(widget->window, COLOR_PAIR(widget->color_data_pair));
+        wattron(widget->window, COLOR_PAIR(widget->colors[amxtui_print_data]));
     }
 
     // print the text, inner coordinates start at 1 when a box is drawn
     mvwprintw(widget->window, line + offset, col, "%s", print_txt);
     if(type == amxtui_print_selected) {
         if(widget->attrs.has_focus) {
-            wattroff(widget->window, COLOR_PAIR(widget->color_focus_pair));
+            wattroff(widget->window, COLOR_PAIR(widget->colors[amxtui_print_focused]));
         }
         wattroff(widget->window, A_STANDOUT);
     } else if(type == amxtui_print_focused) {
-        wattroff(widget->window, COLOR_PAIR(widget->color_focus_pair));
+        wattroff(widget->window, COLOR_PAIR(widget->colors[amxtui_print_focused]));
     } else if(type == amxtui_print_data) {
-        wattroff(widget->window, COLOR_PAIR(widget->color_data_pair));
+        wattroff(widget->window, COLOR_PAIR(widget->colors[amxtui_print_data]));
     }
 
     rv = 0;

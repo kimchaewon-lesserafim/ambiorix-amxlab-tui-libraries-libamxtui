@@ -80,6 +80,9 @@ amxc_var_t* amxtui_ctrl_vv_take_data(const amxtui_ctrl_t* ctrl);
 int amxtui_ctrl_vv_set_data(const amxtui_ctrl_t* ctrl,
                             const amxc_var_t* data);
 
+int amxtui_ctrl_vv_set_edit_color(const amxtui_ctrl_t* ctrl,
+                                  uint32_t color);
+
 void amxtui_vv_widget_slot_select(const char* const sig_name,
                                   const amxc_var_t* const data,
                                   void* const priv);

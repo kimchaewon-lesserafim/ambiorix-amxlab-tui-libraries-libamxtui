@@ -251,6 +251,8 @@ int amxtui_screen_init(void) {
     init_pair(8, COLOR_RED, COLOR_CYAN);
     init_pair(9, COLOR_GREEN, COLOR_CYAN);
     init_pair(10, COLOR_BLUE, COLOR_CYAN);
+    init_pair(11, COLOR_MAGENTA, COLOR_CYAN);
+    init_pair(12, COLOR_BLUE, COLOR_WHITE);
 
     keypad(stdscr, TRUE);
 
@@ -399,19 +401,19 @@ int amxtui_screen_set_focus(amxtui_widget_t* widget) {
 
     if(screen.focused != NULL) {
         screen.focused->attrs.has_focus = false;
-        wbkgdset(screen.focused->window, COLOR_PAIR(screen.focused->color_pair));
+        wbkgdset(screen.focused->window, COLOR_PAIR(screen.focused->colors[amxtui_print_normal]));
         amxtui_widget_redraw(screen.focused);
     }
 
     screen.focused = widget;
 
     screen.focused->attrs.has_focus = true;
-    wbkgdset(screen.focused->window, COLOR_PAIR(screen.focused->color_focus_pair));
+    wbkgdset(screen.focused->window, COLOR_PAIR(screen.focused->colors[amxtui_print_focused]));
 
     while(amxtui_widget_is_child(widget)) {
         widget = amxc_container_of(widget->it.llist, amxtui_widget_t, children);
         widget->attrs.has_focus = true;
-        wbkgdset(widget->window, COLOR_PAIR(widget->color_focus_pair));
+        wbkgdset(widget->window, COLOR_PAIR(widget->colors[amxtui_print_focused]));
     }
     amxtui_widget_redraw(screen.focused);
 
@@ -457,18 +459,18 @@ int amxtui_screen_show_message(const char* message,
 
     switch(type) {
     case amxtui_message_normal:
-        amxtui_widget_set_color(message_box, AMXTUI_COLOR_GREEN_CYAN);
-        amxtui_widget_set_focus_color(message_box, AMXTUI_COLOR_GREEN_CYAN);
+        amxtui_widget_set_color(message_box, amxtui_print_normal, AMXTUI_COLOR_GREEN_CYAN);
+        amxtui_widget_set_color(message_box, amxtui_print_focused, AMXTUI_COLOR_GREEN_CYAN);
         amxtui_widget_set_title(message_box, "Info");
         break;
     case amxtui_message_warning:
-        amxtui_widget_set_color(message_box, AMXTUI_COLOR_BLUE_CYAN);
-        amxtui_widget_set_focus_color(message_box, AMXTUI_COLOR_BLUE_CYAN);
+        amxtui_widget_set_color(message_box, amxtui_print_normal, AMXTUI_COLOR_BLUE_CYAN);
+        amxtui_widget_set_color(message_box, amxtui_print_focused, AMXTUI_COLOR_BLUE_CYAN);
         amxtui_widget_set_title(message_box, "Warning");
         break;
     case amxtui_message_error:
-        amxtui_widget_set_color(message_box, AMXTUI_COLOR_RED_CYAN);
-        amxtui_widget_set_focus_color(message_box, AMXTUI_COLOR_RED_CYAN);
+        amxtui_widget_set_color(message_box, amxtui_print_normal, AMXTUI_COLOR_RED_CYAN);
+        amxtui_widget_set_color(message_box, amxtui_print_focused, AMXTUI_COLOR_RED_CYAN);
         amxtui_widget_set_title(message_box, "Error");
         break;
     }

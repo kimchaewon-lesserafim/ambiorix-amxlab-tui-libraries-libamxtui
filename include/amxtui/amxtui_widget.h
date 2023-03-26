@@ -78,6 +78,8 @@ extern "C"
 #define AMXTUI_COLOR_RED_CYAN       8
 #define AMXTUI_COLOR_GREEN_CYAN     9
 #define AMXTUI_COLOR_BLUE_CYAN      10
+#define AMXTUI_COLOR_MAGENTA_CYAN   11
+#define AMXTUI_COLOR_BLUE_WHITE     12
 
 int amxtui_widget_new(amxtui_widget_t** widget,
                       const char* ctrl_type,
@@ -128,13 +130,8 @@ int amxtui_widget_set_box(amxtui_widget_t* widget,
                           bool has_box);
 
 int amxtui_widget_set_color(amxtui_widget_t* widget,
+                            amxtui_print_type_t type,
                             int32_t color_code);
-
-int amxtui_widget_set_focus_color(amxtui_widget_t* widget,
-                                  int32_t color_pair);
-
-int amxtui_widget_set_data_color(amxtui_widget_t* widget,
-                                 int32_t color_pair);
 
 int amxtui_widget_set_modal(amxtui_widget_t* widget,
                             bool modal);
