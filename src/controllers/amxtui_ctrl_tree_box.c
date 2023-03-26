@@ -482,6 +482,8 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
         if(selected_node->parent->parent != NULL) {
             selected_node = selected_node->parent;
             amxtui_tree_node_collapse(tbctrl, widget, selected_node, true);
+        } else {
+            amxtui_tree_node_collapse(tbctrl, widget, selected_node, true);
         }
         break;
     case amxt_key_right:
