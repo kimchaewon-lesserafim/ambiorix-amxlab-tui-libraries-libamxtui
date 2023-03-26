@@ -132,8 +132,8 @@ static uint32_t amxtui_ctrl_lb_next(amxtui_ctrl_list_box_t* ctrl,
     uint32_t last_index = amxtui_ctrl_lb_last_index(ctrl);
     uint32_t current = index + 1;
 
-    if(current > last_index - 1) {
-        current = last_index - 1;
+    if(current > last_index) {
+        current = last_index;
     }
     while(current < last_index &&
           !amxtui_ctrl_lb_is_valid(ctrl, current, filter)) {
@@ -268,11 +268,12 @@ static bool amxtui_ctrl_lb_handle_ctrl_key(amxtui_widget_t* widget,
     lbctrl = amxc_container_of(ctrl, amxtui_ctrl_list_box_t, ctrl);
 
     switch(ctrl_key) {
-    case amxt_key_newline:
-        /*
-           amxtui_ctrl_emit(&ibctrl->ctrl, CTRL_SIG_SELECT, amxt_il_text(&ibctrl->il, 0, 0));
-           amxt_il_reset(&ibctrl->il);
-         */
+    case amxt_key_newline: {
+            amxc_string_t* txt = amxtui_ctrl_lb_get(lbctrl, selected);
+            amxtui_ctrl_emit_text(&lbctrl->ctrl, 
+                                  CTRL_SIG_LB_SELECT, 
+                                  amxc_string_get(txt, 0));
+        }
         break;
     case amxt_key_home:
         selected = amxtui_ctrl_lb_first(lbctrl, filter);
@@ -322,6 +323,25 @@ static bool amxtui_ctrl_lb_handle_ctrl_key(amxtui_widget_t* widget,
     return handled;
 }
 
+static bool amxtui_ctrl_lb_handle_key(UNUSED amxtui_widget_t* widget,
+                                      amxtui_ctrl_t* ctrl,
+                                      char key) {
+    bool handled = false;
+    amxtui_ctrl_list_box_t* lbctrl = NULL;
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    lbctrl = amxc_container_of(ctrl, amxtui_ctrl_list_box_t, ctrl);
+
+    if(key == 0x1b) {
+        amxtui_ctrl_emit_data(&lbctrl->ctrl, CTRL_SIG_LB_CANCEL, NULL);
+        handled = true;
+    }
+    when_true(handled, exit);
+
+exit:
+    return handled;
+}
+
 static amxc_var_t* amxtui_ctrl_lb_get_data(UNUSED const amxtui_widget_t* widget,
                                            UNUSED amxtui_ctrl_t* ctrl) {
     amxc_var_t* widget_data = NULL;
@@ -346,11 +366,11 @@ static int amxtui_ctrl_new_list_box(amxtui_ctrl_t** ctrl) {
     amxtui_ctrl_init(&lbctrl->ctrl,
                      amxtui_ctrl_lb_show,
                      amxtui_ctrl_lb_handle_ctrl_key,
-                     NULL,
+                     amxtui_ctrl_lb_handle_key,
                      amxtui_ctrl_lb_get_data);
 
-    amxtui_ctrl_add_signal(&lbctrl->ctrl, "selection-changed"); // when selection has changed
-    amxtui_ctrl_add_signal(&lbctrl->ctrl, "selected");          // when item was selected (enter pressed)
+    amxtui_ctrl_add_signal(&lbctrl->ctrl, CTRL_SIG_LB_SELECT);
+    amxtui_ctrl_add_signal(&lbctrl->ctrl, CTRL_SIG_LB_CANCEL);
 
     *ctrl = &lbctrl->ctrl;
 exit:

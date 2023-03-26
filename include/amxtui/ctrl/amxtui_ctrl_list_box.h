@@ -68,6 +68,9 @@ extern "C"
 
 #include <amxtui/amxtui_types.h>
 
+#define CTRL_SIG_LB_SELECT "lb:select"
+#define CTRL_SIG_LB_CANCEL "lb:cancel"
+
 // list box controller data functions
 int amxtui_ctrl_lb_add(amxtui_ctrl_t* ctrl, const char* txt);
 
