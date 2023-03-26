@@ -280,7 +280,7 @@ int amxtui_screen_cleanup(void) {
     return 0;
 }
 
-int amcg_screen_set_controller(amxtui_ctrl_t* ctrl) {
+int amxtui_screen_set_controller(amxtui_ctrl_t* ctrl) {
     screen.ctrl = ctrl;
     return 0;
 }

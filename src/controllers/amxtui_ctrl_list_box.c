@@ -262,19 +262,19 @@ static bool amxtui_ctrl_lb_handle_ctrl_key(amxtui_widget_t* widget,
     int32_t line = GET_INT32(selected_line, NULL);
     const char* filter = GET_CHAR(widget_data, WD_FILTER);
     size_t height = amxtui_widget_height(widget);
-    uint32_t current = 0;
+    uint32_t current = selected;
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     lbctrl = amxc_container_of(ctrl, amxtui_ctrl_list_box_t, ctrl);
 
     switch(ctrl_key) {
     case amxt_key_newline: {
-            amxc_string_t* txt = amxtui_ctrl_lb_get(lbctrl, selected);
-            amxtui_ctrl_emit_text(&lbctrl->ctrl, 
-                                  CTRL_SIG_LB_SELECT, 
-                                  amxc_string_get(txt, 0));
-        }
-        break;
+        amxc_string_t* txt = amxtui_ctrl_lb_get(lbctrl, selected);
+        amxtui_ctrl_emit_text(&lbctrl->ctrl,
+                              CTRL_SIG_LB_SELECT,
+                              amxc_string_get(txt, 0));
+    }
+    break;
     case amxt_key_home:
         selected = amxtui_ctrl_lb_first(lbctrl, filter);
         break;
@@ -283,14 +283,12 @@ static bool amxtui_ctrl_lb_handle_ctrl_key(amxtui_widget_t* widget,
         line = height - 1;
         break;
     case amxt_key_down:
-        current = selected;
         selected = amxtui_ctrl_lb_next(lbctrl, current, filter);
         if(selected != current) {
             line++;
         }
         break;
     case amxt_key_up:
-        current = selected;
         selected = amxtui_ctrl_lb_prev(lbctrl, current, filter);
         if(selected != current) {
             line--;
@@ -315,6 +313,13 @@ static bool amxtui_ctrl_lb_handle_ctrl_key(amxtui_widget_t* widget,
 
     amxc_var_set(uint32_t, selected_item, selected);
     amxc_var_set(int32_t, selected_line, line);
+
+    if(selected != current) {
+        amxc_string_t* txt = amxtui_ctrl_lb_get(lbctrl, selected);
+        amxtui_ctrl_emit_text(&lbctrl->ctrl,
+                              CTRL_SIG_LB_SEL_CHANGED,
+                              amxc_string_get(txt, 0));
+    }
 
     if(handled) {
         amxtui_widget_redraw(widget);
@@ -371,6 +376,7 @@ static int amxtui_ctrl_new_list_box(amxtui_ctrl_t** ctrl) {
 
     amxtui_ctrl_add_signal(&lbctrl->ctrl, CTRL_SIG_LB_SELECT);
     amxtui_ctrl_add_signal(&lbctrl->ctrl, CTRL_SIG_LB_CANCEL);
+    amxtui_ctrl_add_signal(&lbctrl->ctrl, CTRL_SIG_LB_SEL_CHANGED);
 
     *ctrl = &lbctrl->ctrl;
 exit:

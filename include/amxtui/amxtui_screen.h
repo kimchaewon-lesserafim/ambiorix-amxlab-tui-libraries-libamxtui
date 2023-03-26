@@ -72,7 +72,7 @@ int amxtui_screen_init(void);
 
 int amxtui_screen_cleanup(void);
 
-int amcg_screen_set_controller(amxtui_ctrl_t* ctrl);
+int amxtui_screen_set_controller(amxtui_ctrl_t* ctrl);
 
 int amxtui_screen_read(void);
 
