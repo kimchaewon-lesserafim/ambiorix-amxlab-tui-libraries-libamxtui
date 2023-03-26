@@ -153,7 +153,7 @@ static void amxtui_vv_widget_stop_edit(UNUSED const char* const sig_name,
                          "Invalid value - Can not convert to %s",
                          amxc_var_type_name_of(node_data));
         amxtui_screen_show_message(amxc_string_get(&msg, 0),
-                                   widget,
+                                   NULL,
                                    amxtui_message_error);
         amxc_string_clean(&msg);
         goto exit;
