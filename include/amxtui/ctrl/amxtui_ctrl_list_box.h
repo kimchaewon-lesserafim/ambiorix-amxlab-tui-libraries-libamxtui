@@ -89,6 +89,8 @@ int amxtui_lb_widget_set_filter(amxtui_widget_t* widget,
 int amxtui_lb_widget_allign(amxtui_widget_t* widget,
                             amxtui_alligment_t allign);
 
+int amxtui_lb_widget_update(amxtui_widget_t* widget);
+
 #ifdef __cplusplus
 }
 #endif
