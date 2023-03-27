@@ -518,7 +518,6 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
         wattroff(widget->window, COLOR_PAIR(widget->colors[amxtui_print_normal]));
     }
 
-    curs_set(0);
     if((widget->ctrl != NULL) && (widget->ctrl->show_content != NULL)) {
         widget->ctrl->show_content(widget, widget->ctrl);
     }
@@ -610,11 +609,6 @@ int amxtui_widget_set_color(amxtui_widget_t* widget,
     when_true(type > amxtui_print_data, exit);
 
     widget->colors[type] = color_pair;
-    /*
-       if(!widget->attrs.has_focus) {
-        wbkgdset(widget->window, COLOR_PAIR(color_pair));
-       }
-     */
 
 exit:
     return 0;
@@ -838,6 +832,8 @@ int amxtui_widget_show_cursor(const amxtui_widget_t* widget,
         curs_set(0);
     }
 
+    wrefresh(widget->window);
+
 exit:
     return 0;
 }
@@ -868,7 +864,7 @@ bool amxtui_widget_is_child_of(const amxtui_widget_t* widget,
             is_child = true;
         } else {
             amxtui_widget_t* up = amxc_container_of(widget->it.llist, amxtui_widget_t, children);
-            is_child = amxtui_widget_is_child_of(widget, up);
+            is_child = amxtui_widget_is_child_of(up, parent);
         }
     }
 

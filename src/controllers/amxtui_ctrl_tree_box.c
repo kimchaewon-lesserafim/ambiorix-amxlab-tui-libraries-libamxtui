@@ -891,6 +891,7 @@ int amxtui_tb_widget_expand_node(amxtui_widget_t* widget,
     amxtui_ctrl_t* ctrl = NULL;
     int rv = -1;
     amxtui_ctrl_tree_box_t* tbctrl = NULL;
+    when_null(node, exit);
 
     ctrl = amxtui_widget_get_ctrl(widget);
     when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
