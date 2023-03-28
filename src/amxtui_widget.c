@@ -518,6 +518,7 @@ int amxtui_widget_redraw(const amxtui_widget_t* widget) {
         wattroff(widget->window, COLOR_PAIR(widget->colors[amxtui_print_normal]));
     }
 
+    curs_set(0); // turn off cursor - if needed the controller will turn it on
     if((widget->ctrl != NULL) && (widget->ctrl->show_content != NULL)) {
         widget->ctrl->show_content(widget, widget->ctrl);
     }

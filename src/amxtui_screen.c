@@ -134,7 +134,17 @@ static bool amxtui_screen_handle_key(amxt_ctrl_key_sequence_t* ctrl_key,
                                      char key) {
     bool handled = false;
 
-    // first pass to screen controller if available
+    // first pass to widget that has focus
+    if(screen.focused != NULL) {
+        if(ctrl_key != NULL) {
+            handled = amxtui_widget_handle_ctrl_key(screen.focused, ctrl_key->key);
+        } else {
+            handled = amxtui_widget_handle_key(screen.focused, key);
+        }
+    }
+    when_true(handled, exit);
+
+    // then pass to screen controller if available
     if((screen.ctrl != NULL) &&
        ((screen.focused == NULL) || !screen.focused->attrs.is_modal)) {
         if(ctrl_key != NULL) {
@@ -149,15 +159,8 @@ static bool amxtui_screen_handle_key(amxt_ctrl_key_sequence_t* ctrl_key,
     }
     when_true(handled, exit);
 
-    if(screen.focused != NULL) {
-        if(ctrl_key != NULL) {
-            handled = amxtui_widget_handle_ctrl_key(screen.focused, ctrl_key->key);
-        } else {
-            handled = amxtui_widget_handle_key(screen.focused, key);
-        }
-    }
-    when_true(handled, exit);
-
+    // then pass to non-focused widgets
+    // the first that handles the key takes it.
     if((screen.focused == NULL) || !screen.focused->attrs.is_modal) {
         amxc_llist_for_each(it, &screen.windows) {
             amxtui_widget_t* widget = amxc_container_of(it, amxtui_widget_t, it);
