@@ -76,7 +76,6 @@ struct _amxtui_tree_node {
     amxtui_tree_node_t* parent;     // the parent node
     uint32_t index;                 // index in parent array
     amxc_string_t txt;              // display text
-    //bool collapsed;                 // node is collapsed
     bool has_children;              // used for lazy loading
     amxc_var_t* data;               // node specific data - not displayed
     amxc_array_t nodes;             // array child nodes
@@ -482,6 +481,7 @@ static bool amxtui_ctrl_tb_handle_ctrl_key(amxtui_widget_t* widget,
         if(selected_node->parent->parent != NULL) {
             selected_node = selected_node->parent;
             amxtui_tree_node_collapse(tbctrl, widget, selected_node, true);
+            line--;
         } else {
             amxtui_tree_node_collapse(tbctrl, widget, selected_node, true);
         }
@@ -961,6 +961,40 @@ exit:
     amxc_string_clean(&str_path);
     amxc_llist_clean(&parts, amxc_string_list_it_free);
     return rv;
+}
+
+void amxtui_tree_node_delete(amxtui_tree_node_t** node) {
+    when_null(node, exit);
+    when_null(*node, exit);
+
+    amxc_array_clean(&(*node)->nodes, amxtui_tree_clean_node);
+
+    if((*node)->data != NULL) {
+        if(amxc_var_get_parent((*node)->data) == NULL) {
+            amxc_var_delete(&(*node)->data);
+        }
+    }
+
+    amxc_string_clean(&(*node)->txt);
+    if((*node)->parent != NULL) {
+        uint32_t index = (*node)->index;
+        amxc_array_t* nodes = &(*node)->parent->nodes;
+        amxc_array_it_t* ait = amxc_array_get_at(nodes, index);
+        amxc_array_it_take_data(ait);
+        while(amxc_array_get_data_at(nodes, index + 1) != NULL) {
+            amxc_array_it_t* it1 = amxc_array_get_at(nodes, index);
+            amxc_array_it_t* it2 = amxc_array_get_at(nodes, index + 1);
+            amxtui_tree_node_t* n = (amxtui_tree_node_t*) amxc_array_it_get_data(it2);
+            n->index = index;
+            amxc_array_it_swap(it1, it2);
+            index++;
+        }
+    }
+    free((*node));
+    *node = NULL;
+
+exit:
+    return;
 }
 
 void amxtui_tree_node_clear(amxtui_tree_node_t* node) {

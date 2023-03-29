@@ -117,6 +117,8 @@ int amxtui_tb_widget_select_path(amxtui_widget_t* widget,
                                  char sep);
 
 // tree node functions
+void amxtui_tree_node_delete(amxtui_tree_node_t** node);
+
 void amxtui_tree_node_clear(amxtui_tree_node_t* node);
 
 bool amxtui_tree_node_has_children(amxtui_tree_node_t* node);
