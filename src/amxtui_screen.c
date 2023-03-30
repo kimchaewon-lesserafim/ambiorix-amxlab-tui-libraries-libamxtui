@@ -88,6 +88,7 @@ static void amxtui_screen_resize(UNUSED const char* const sig_name,
     resize_term(screen.ws.ws_row, screen.ws.ws_col);
 
     // Refresh windows
+    erase();
     clear();
     amxtui_screen_redraw();
 }
@@ -431,7 +432,8 @@ amxtui_widget_t* amxtui_screen_get_focused(void) {
 
 int amxtui_screen_show_message(const char* message,
                                amxtui_widget_t* parent,
-                               amxtui_message_type_t type) {
+                               amxtui_message_type_t type,
+                               amxtui_alligment_t allign) {
     int rv = -1;
     amxtui_widget_t* message_box = NULL;
     amxtui_ctrl_t* ctrl = NULL;
@@ -448,7 +450,7 @@ int amxtui_screen_show_message(const char* message,
 
 
     ctrl = amxtui_widget_get_ctrl(message_box);
-    amxtui_ctrl_mb_set_message(ctrl, message);
+    amxtui_ctrl_mb_set_message(ctrl, message, allign);
     if(parent != NULL) {
         amxtui_widget_add_widget(parent, message_box);
     } else {
@@ -463,8 +465,8 @@ int amxtui_screen_show_message(const char* message,
 
     switch(type) {
     case amxtui_message_normal:
-        amxtui_widget_set_color(message_box, amxtui_print_normal, AMXTUI_COLOR_GREEN_CYAN);
-        amxtui_widget_set_color(message_box, amxtui_print_focused, AMXTUI_COLOR_GREEN_CYAN);
+        amxtui_widget_set_color(message_box, amxtui_print_normal, AMXTUI_COLOR_BLACK_CYAN);
+        amxtui_widget_set_color(message_box, amxtui_print_focused, AMXTUI_COLOR_BLACK_CYAN);
         amxtui_widget_set_title(message_box, "Info");
         break;
     case amxtui_message_warning:

@@ -121,7 +121,7 @@ int amxtui_widget_set_height(amxtui_widget_t* widget,
 int amxtui_widget_set_ctrl(amxtui_widget_t* widget,
                            amxtui_ctrl_t* ctrl);
 
-amxtui_ctrl_t* amxtui_widget_get_ctrl(amxtui_widget_t* widget);
+amxtui_ctrl_t* amxtui_widget_get_ctrl(const amxtui_widget_t* widget);
 
 int amxtui_widget_set_title(amxtui_widget_t* widget,
                             const char* title);

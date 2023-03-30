@@ -155,7 +155,8 @@ static void amxtui_vv_widget_stop_edit(UNUSED const char* const sig_name,
                          amxc_var_type_name_of(node_data));
         amxtui_screen_show_message(amxc_string_get(&msg, 0),
                                    NULL,
-                                   amxtui_message_error);
+                                   amxtui_message_error,
+                                   amxtui_allign_center);
         amxc_string_clean(&msg);
         goto exit;
     } else {

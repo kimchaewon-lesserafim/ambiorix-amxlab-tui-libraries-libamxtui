@@ -657,7 +657,7 @@ exit:
     return 0;
 }
 
-amxtui_ctrl_t* amxtui_widget_get_ctrl(amxtui_widget_t* widget) {
+amxtui_ctrl_t* amxtui_widget_get_ctrl(const amxtui_widget_t* widget) {
     amxtui_ctrl_t* ctrl = NULL;
     when_null(widget, exit);
 

@@ -66,6 +66,7 @@
 typedef struct _amxtui_ctrl_message_box {
     amxc_string_t message;
     amxtui_ctrl_t ctrl;
+    amxtui_alligment_t allign;
 } amxtui_ctrl_message_box_t;
 
 static int amxtui_get_text_lines(const amxtui_widget_t* widget,
@@ -74,9 +75,14 @@ static int amxtui_get_text_lines(const amxtui_widget_t* widget,
                                  int line) {
     int lines = 0;
     int text_left = amxc_string_text_length(text);
+    amxtui_ctrl_t* ctrl = amxtui_widget_get_ctrl(widget);
+    amxtui_ctrl_message_box_t* mbctrl = NULL;
     char* txt = NULL;
     int current_pos = 0;
     amxc_string_t tmp;
+
+    ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
+    mbctrl = amxc_container_of(ctrl, amxtui_ctrl_message_box_t, ctrl);
 
     amxc_string_init(&tmp, max_width);
 
@@ -107,7 +113,7 @@ static int amxtui_get_text_lines(const amxtui_widget_t* widget,
             amxc_string_set(&tmp, txt);
             int rv = amxtui_widget_print(widget,
                                          line + lines,
-                                         amxtui_allign_center,
+                                         mbctrl->allign,
                                          amxtui_print_normal,
                                          &tmp,
                                          0);
@@ -127,7 +133,7 @@ static int amxtui_get_text_lines(const amxtui_widget_t* widget,
         if(widget != NULL) {
             amxtui_widget_print(widget,
                                 line + lines,
-                                amxtui_allign_center,
+                                mbctrl->allign,
                                 amxtui_print_normal,
                                 text,
                                 current_pos);
@@ -156,8 +162,9 @@ static void amxtui_ctrl_mb_show(const amxtui_widget_t* widget,
     amxc_llist_for_each(it, &lines) {
         amxc_string_t* txt = amxc_string_from_llist_it(it);
         lines_needed = amxtui_get_text_lines(widget, txt, width, line);
-        if(lines_needed != 0) {
-            break;
+        if(lines_needed == 0) {
+            line++;
+            continue;
         }
         line += lines_needed;
     }
@@ -194,7 +201,7 @@ static int amxtui_ctrl_new_message_box(amxtui_ctrl_t** ctrl) {
 
     mbctrl = (amxtui_ctrl_message_box_t*) calloc(1, sizeof(amxtui_ctrl_message_box_t));
     amxc_string_init(&mbctrl->message, 10);
-
+    mbctrl->allign = amxtui_allign_center;
     amxtui_ctrl_init(&mbctrl->ctrl,
                      amxtui_ctrl_mb_show,
                      amxtui_ctrl_mb_handle_ctrl_key,
@@ -234,7 +241,8 @@ CONSTRUCTOR_LVL(102) static void amxtui_ctrl_types_init(void) {
 }
 
 int amxtui_ctrl_mb_set_message(amxtui_ctrl_t* ctrl,
-                               const char* msg) {
+                               const char* msg,
+                               amxtui_alligment_t allign) {
     int rv = -1;
     amxtui_ctrl_message_box_t* mbctrl = NULL;
     when_null(ctrl, exit);
@@ -242,6 +250,7 @@ int amxtui_ctrl_mb_set_message(amxtui_ctrl_t* ctrl,
 
     ctrl = amxtui_ctrl_get_type(ctrl, CTRL_NAME);
     mbctrl = amxc_container_of(ctrl, amxtui_ctrl_message_box_t, ctrl);
+    mbctrl->allign = allign;
 
     amxc_string_set(&mbctrl->message, msg);
     rv = 0;
@@ -264,7 +273,12 @@ int amxtui_ctrl_mb_lines_needed(amxtui_ctrl_t* ctrl, int max_width) {
 
     amxc_llist_for_each(it, &lines) {
         amxc_string_t* txt = amxc_string_from_llist_it(it);
-        lines_needed += amxtui_get_text_lines(NULL, txt, max_width, 0);
+        int line = amxtui_get_text_lines(NULL, txt, max_width, 0);
+        if(line == 0) {
+            lines_needed++;
+        } else {
+            lines_needed += amxtui_get_text_lines(NULL, txt, max_width, 0);
+        }
     }
 
     amxc_llist_clean(&lines, amxc_string_list_it_free);

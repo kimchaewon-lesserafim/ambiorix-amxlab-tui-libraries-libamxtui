@@ -71,7 +71,8 @@ extern "C"
 #define CTRL_SIG_MB_CLOSE       "mb:close"
 
 int amxtui_ctrl_mb_set_message(amxtui_ctrl_t* ctrl,
-                               const char* msg);
+                               const char* msg,
+                               amxtui_alligment_t allign);
 
 int amxtui_ctrl_mb_lines_needed(amxtui_ctrl_t* ctrl, int max_width);
 
