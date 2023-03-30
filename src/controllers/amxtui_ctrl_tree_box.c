@@ -853,10 +853,11 @@ bool amxtui_tb_widget_node_is_collapsed(const amxtui_widget_t* widget,
     amxc_var_t* widget_data = amxtui_widget_ctrl_data(widget);
     amxc_var_t* expanded_items = GET_ARG(widget_data, WD_EXPANDED_ITEMS);
 
+    amxc_string_init(&key, 0);
+
     when_null(widget, exit);
     when_null(node, exit);
 
-    amxc_string_init(&key, 0);
     amxc_string_setf(&key, "%p", (void*) node);
 
     if(GET_ARG(expanded_items, amxc_string_get(&key, 0))) {

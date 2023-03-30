@@ -144,9 +144,10 @@ static bool amxtui_screen_handle_key(amxt_ctrl_key_sequence_t* ctrl_key,
     }
     when_true(handled, exit);
 
+    when_true(screen.focused->attrs.is_modal, exit);
+
     // then pass to screen controller if available
-    if((screen.ctrl != NULL) &&
-       ((screen.focused == NULL) || !screen.focused->attrs.is_modal)) {
+    if(screen.ctrl != NULL) {
         if(ctrl_key != NULL) {
             if(screen.ctrl->handle_ctrl_key != NULL) {
                 handled = screen.ctrl->handle_ctrl_key(NULL, screen.ctrl, ctrl_key->key);
