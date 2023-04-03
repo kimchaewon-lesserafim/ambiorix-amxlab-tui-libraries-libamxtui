@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.0 - 2023-04-03(06:44:25 +0000)
+
+### New
+
+- [TR181-EasterEgg] add snake as hidden easter egg
+
 ## Release v0.0.5 - 2023-03-30(19:53:54 +0000)
 
 ## Release v0.0.4 - 2023-03-29(15:08:17 +0000)
