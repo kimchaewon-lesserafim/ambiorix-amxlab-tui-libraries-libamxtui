@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.1 - 2023-05-08(05:42:36 +0000)
+
+### Other
+
+- Issue: ambiorix/amxlab/tui/libraries/libamxtui#1 Wrong behavior and segfault when tryting to collapse tree item without sub-items
+
 ## Release v0.1.0 - 2023-04-03(06:44:25 +0000)
 
 ### New
