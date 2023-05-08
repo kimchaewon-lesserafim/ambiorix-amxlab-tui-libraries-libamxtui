@@ -269,11 +269,13 @@ static int amxtui_tree_node_collapse(amxtui_ctrl_tree_box_t* tbctrl,
     when_true(amxtui_tb_widget_node_is_collapsed(widget, node) == collapse,
               exit);
 
-    amxtui_tree_build_index(node, &node_index);
-    amxtui_tree_node_update_expanded(expanded_items, node, collapse);
-    amxtui_ctrl_trigger_data(&tbctrl->ctrl,
-                             collapse? CTRL_SIG_TB_COLLAPSE:CTRL_SIG_TB_EXPAND,
-                             &node_index);
+    if(amxtui_tree_node_has_children(node)) {
+        amxtui_tree_build_index(node, &node_index);
+        amxtui_tree_node_update_expanded(expanded_items, node, collapse);
+        amxtui_ctrl_trigger_data(&tbctrl->ctrl,
+                                 collapse? CTRL_SIG_TB_COLLAPSE:CTRL_SIG_TB_EXPAND,
+                                 &node_index);
+    }
     rv = 0;
 
 exit:
