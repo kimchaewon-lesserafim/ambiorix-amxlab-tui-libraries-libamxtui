@@ -475,10 +475,6 @@ int amxtui_vv_widget_select(amxtui_widget_t* widget,
     when_false(amxtui_ctrl_is_type(ctrl, CTRL_NAME), exit);
 
     amxc_string_set(&p, path);
-    if((p.buffer[amxc_string_text_length(&p) - 1] != '\'') &&
-       (p.buffer[amxc_string_text_length(&p) - 1] != '.')) {
-        amxc_string_append(&p, "'", 1);
-    }
     rv = amxtui_tb_widget_select_path(widget, p.buffer, '.');
 
 exit:

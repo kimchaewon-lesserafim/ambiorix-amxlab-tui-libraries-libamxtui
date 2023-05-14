@@ -65,9 +65,14 @@ static amxc_htable_t amxtui_controller_types;
 
 int amxtui_ctrl_type_register(amxtui_ctrl_type_t* ctrl_type, const char* name) {
     int rv = -1;
-    amxc_htable_it_t* hit = amxc_htable_get(&amxtui_controller_types, name);
+    amxc_htable_it_t* hit = NULL;
+
+    if(amxc_htable_capacity(&amxtui_controller_types) == 0) {
+        amxc_htable_init(&amxtui_controller_types, 10);
+    }
 
     when_null(ctrl_type, exit);
+    hit = amxc_htable_get(&amxtui_controller_types, name);
     when_not_null(hit, exit);
 
     amxc_htable_insert(&amxtui_controller_types, name, &ctrl_type->hit);
@@ -86,10 +91,6 @@ amxtui_ctrl_type_t* amxtui_ctrl_type_get(const char* name) {
 
 exit:
     return amxtui_ctrl_type;
-}
-
-CONSTRUCTOR_LVL(101) static void amxtui_ctrl_types_init(void) {
-    amxc_htable_init(&amxtui_controller_types, 10);
 }
 
 DESTRUCTOR_LVL(101) static void amxtui_ctrl_types_cleanup(void) {

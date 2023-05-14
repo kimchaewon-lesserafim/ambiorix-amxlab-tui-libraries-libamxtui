@@ -145,7 +145,7 @@ static bool amxtui_screen_handle_key(amxt_ctrl_key_sequence_t* ctrl_key,
     }
     when_true(handled, exit);
 
-    when_true(screen.focused->attrs.is_modal, exit);
+    when_true(screen.focused != NULL && screen.focused->attrs.is_modal, exit);
 
     // then pass to screen controller if available
     if(screen.ctrl != NULL) {
@@ -203,6 +203,12 @@ static void amxtui_screen_mb_resize(UNUSED const char* const sig_name,
     amxtui_widget_redraw(message_box);
 }
 
+static void amxtui_screen_delete_mb(UNUSED const amxc_var_t* const data,
+                                    void* const priv) {
+    amxtui_widget_t* mb = (amxtui_widget_t*) priv;
+    amxtui_widget_delete(&mb);
+}
+
 static void amxtui_screen_close_mb(UNUSED const char* const sig_name,
                                    UNUSED const amxc_var_t* const data,
                                    void* const priv) {
@@ -218,11 +224,11 @@ static void amxtui_screen_close_mb(UNUSED const char* const sig_name,
     if(parent_widget == NULL) {
         amxtui_screen_set_focus(screen.restore);
         screen.restore = NULL;
-        amxtui_widget_delete(&mb);
+        amxp_sigmngr_deferred_call(NULL, amxtui_screen_delete_mb, NULL, mb);
         amxtui_screen_redraw();
     } else {
         amxtui_screen_set_focus(parent_widget);
-        amxtui_widget_delete(&mb);
+        amxp_sigmngr_deferred_call(NULL, amxtui_screen_delete_mb, NULL, mb);
         amxtui_widget_redraw(parent_widget);
     }
 }
@@ -331,7 +337,8 @@ bool amxtui_screen_resized(void) {
 
     if((ws.ws_row != screen.ws.ws_row) ||
        (ws.ws_col != screen.ws.ws_col)) {
-        ioctl(STDIN_FILENO, TIOCGWINSZ, &screen.ws);
+        screen.ws.ws_col = ws.ws_col;
+        screen.ws.ws_row = ws.ws_row;
         resize_term(screen.ws.ws_row, screen.ws.ws_col);
 
         // Refresh windows
@@ -494,6 +501,9 @@ int amxtui_screen_show_message(const char* message,
                       NULL,
                       amxtui_screen_mb_resize,
                       message_box);
+
+    rv = 0;
+
 exit:
     return rv;
 }
