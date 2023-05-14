@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.2 - 2023-05-14(14:31:17 +0000)
+
+### Other
+
+- Add unit tests to libamxtui
+
 ## Release v0.1.1 - 2023-05-08(05:42:36 +0000)
 
 ### Other
