@@ -409,7 +409,7 @@ static int amxtui_tree_show(const amxtui_widget_t* widget,
         line++;
         current = node;
         node = amxtui_tree_get_next(current, widget);
-        if(node == current) {
+        if((node == NULL) || (node == current)) {
             break;
         }
         if(node->parent != current->parent) {
