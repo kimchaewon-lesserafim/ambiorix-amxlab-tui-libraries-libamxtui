@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.3 - 2023-06-06(09:01:55 +0000)
+
+### Fixes
+
+- Issue: Fix segmentation fault
+
 ## Release v0.1.2 - 2023-05-14(14:31:17 +0000)
 
 ### Other
