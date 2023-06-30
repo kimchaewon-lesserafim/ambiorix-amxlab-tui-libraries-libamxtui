@@ -12,8 +12,8 @@ TARGET_A = $(OBJDIR)/$(COMPONENT).a
 SRCDIR = .
 INCDIR_PUB = ../include
 INCDIR_PRIV = ../include_priv
-INCDIRS = $(INCDIR_PUB) $(INCDIR_PRIV) $(if $(STAGINGDIR), $(STAGINGDIR)/include)
-STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib)
+INCDIRS = $(INCDIR_PUB) $(INCDIR_PRIV) $(if $(STAGINGDIR), $(STAGINGDIR)/include $(STAGINGDIR)/usr/include)
+STAGING_LIBDIR = $(if $(STAGINGDIR), -L$(STAGINGDIR)/lib -L$(STAGINGDIR)/usr/lib)
 
 # files
 HEADERS = $(wildcard $(INCDIR_PUB)/amxtui/*.h)
