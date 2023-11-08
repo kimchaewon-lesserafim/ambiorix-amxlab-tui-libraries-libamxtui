@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.6 - 2023-11-08(10:13:10 +0000)
+
+### Fixes
+
+- [dmtui]Common Improvements
+
 ## Release v0.1.5 - 2023-06-30(13:04:44 +0000)
 
 ## Release v0.1.4 - 2023-06-30(12:11:24 +0000)
