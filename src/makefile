@@ -65,6 +65,6 @@ $(OBJDIR)/:
 	$(MKDIR) -p $@
 
 clean:
-	rm -rf ../output/ ../$(COMPONENT)-*.* ../$(COMPONENT)_*.*
+	rm -rf ../output/ ../$(COMPONENT)-*.* ../$(COMPONENT)_*.* ../include_priv/version.h
 
 .PHONY: all clean
